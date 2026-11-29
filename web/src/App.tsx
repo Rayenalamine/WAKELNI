@@ -1,7 +1,7 @@
-import { CssBaseline, ThemeProvider, createTheme } from '@mui/material';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { RequireAuth, RequireRole, getHomePathForRole } from './components/RouteGuards';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { ThemeModeProvider } from './contexts/ThemeModeContext';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { RestaurantDashboardPage } from './pages/RestaurantDashboardPage';
@@ -11,17 +11,7 @@ import { AdminOverviewPage } from './pages/admin/AdminOverviewPage';
 import { CouriersPage } from './pages/admin/CouriersPage';
 import { DeliverySettingsPage } from './pages/admin/DeliverySettingsPage';
 import { RestaurantsPage } from './pages/admin/RestaurantsPage';
-
-const theme = createTheme({
-  palette: {
-    primary: {
-      main: '#e65100',
-    },
-    secondary: {
-      main: '#00695c',
-    },
-  },
-});
+import { StyleguidePage } from './pages/dev/StyleguidePage';
 
 function RootRedirect() {
   const { user, role, loading } = useAuth();
@@ -31,17 +21,21 @@ function RootRedirect() {
 }
 
 /**
- * Root application component: provides MUI theme, AuthContext, and protected routes.
+ * Root application component: provides ThemeModeProvider (from design/tokens.json),
+ * AuthContext, and protected routes.
  */
 export default function App() {
   return (
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
+    <ThemeModeProvider>
       <AuthProvider>
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<RootRedirect />} />
             <Route path="/login" element={<LoginPage />} />
+
+            {import.meta.env.DEV && (
+              <Route path="/dev/styleguide" element={<StyleguidePage />} />
+            )}
 
             <Route
               path="/admin"
@@ -110,6 +104,6 @@ export default function App() {
           </Routes>
         </BrowserRouter>
       </AuthProvider>
-    </ThemeProvider>
+    </ThemeModeProvider>
   );
 }

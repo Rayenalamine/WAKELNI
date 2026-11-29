@@ -3,7 +3,8 @@ import {
   Alert,
   Box,
   Button,
-  Container,
+  Card,
+  CardContent,
   Dialog,
   DialogActions,
   DialogContent,
@@ -11,24 +12,30 @@ import {
   IconButton,
   InputAdornment,
   Link,
-  Paper,
+  Stack,
   TextField,
+  Tooltip,
   Typography,
 } from '@mui/material';
+import DarkModeIcon from '@mui/icons-material/DarkMode';
+import LightModeIcon from '@mui/icons-material/LightMode';
 import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import { Navigate } from 'react-router-dom';
+import { BrandLogo } from '../components/BrandLogo';
 import { getHomePathForRole } from '../components/RouteGuards';
 import { useAuth } from '../contexts/AuthContext';
+import { useThemeMode } from '../contexts/ThemeModeContext';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
- * Single login page for SUPER_ADMIN and RESTAURANT_ADMIN.
- * Handles validation, show/hide password, friendly errors, and password reset (FR-05).
+ * Polished single login page for SUPER_ADMIN and RESTAURANT_ADMIN.
+ * Desktop: split hero + sign-in card. Mobile: single column.
  */
 export function LoginPage() {
   const { user, role, loading, authError, clearAuthError, signIn, resetPassword } = useAuth();
+  const { mode, toggleMode } = useThemeMode();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -36,14 +43,12 @@ export function LoginPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  // Forgot password dialog state
   const [resetOpen, setResetOpen] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
   const [resetMessage, setResetMessage] = useState<string | null>(null);
   const [resetError, setResetError] = useState<string | null>(null);
   const [resetSending, setResetSending] = useState(false);
 
-  // Redirect already-authenticated web admins to their area (FR-04).
   if (!loading && user && (role === 'SUPER_ADMIN' || role === 'RESTAURANT_ADMIN')) {
     return <Navigate to={getHomePathForRole(role)} replace />;
   }
@@ -103,91 +108,138 @@ export function LoginPage() {
   const displayError = formError || authError;
 
   return (
-    <Container maxWidth="xs">
+    <Box
+      sx={{
+        minHeight: '100vh',
+        display: 'grid',
+        gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
+        bgcolor: 'background.default',
+      }}
+    >
+      {/* Hero panel (desktop) */}
       <Box
         sx={{
-          minHeight: '100vh',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
+          display: { xs: 'none', md: 'flex' },
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+          p: 6,
+          background: (theme) =>
+            `linear-gradient(145deg, ${theme.palette.primary.main} 0%, ${theme.palette.secondary.main} 100%)`,
+          color: 'primary.contrastText',
         }}
       >
-        <Paper elevation={3} sx={{ p: 4, width: '100%' }}>
-          <Typography variant="h4" component="h1" gutterBottom align="center">
-            Wakelni
+        <Typography variant="h2" sx={{ fontWeight: 800 }}>
+          Wakelni • وكلني
+        </Typography>
+        <Box sx={{ maxWidth: 440 }}>
+          <Typography variant="h1" gutterBottom>
+            Djerba&apos;s local food delivery platform.
           </Typography>
-          <Typography variant="body2" color="text.secondary" align="center" sx={{ mb: 3 }}>
-            Admin & Restaurant Portal — Sign In
+          <Typography variant="body1" sx={{ opacity: 0.92 }}>
+            Manage restaurants, live orders, menus, and delivery operations across the island from one unified portal.
           </Typography>
-
-          {displayError && (
-            <Alert severity="error" sx={{ mb: 2 }}>
-              {displayError}
-            </Alert>
-          )}
-
-          <Box component="form" onSubmit={handleSubmit} noValidate>
-            <TextField
-              label="Email"
-              type="email"
-              fullWidth
-              required
-              margin="normal"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-
-            <TextField
-              label="Password"
-              type={showPassword ? 'text' : 'password'}
-              fullWidth
-              required
-              margin="normal"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              slotProps={{
-                input: {
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <IconButton
-                        aria-label={showPassword ? 'Hide password' : 'Show password'}
-                        onClick={() => setShowPassword((prev) => !prev)}
-                        edge="end"
-                      >
-                        {showPassword ? <VisibilityOff /> : <Visibility />}
-                      </IconButton>
-                    </InputAdornment>
-                  ),
-                },
-              }}
-            />
-
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 1, mb: 2 }}>
-              <Link component="button" type="button" variant="body2" onClick={handleOpenReset}>
-                Forgot password?
-              </Link>
-            </Box>
-
-            <Button
-              type="submit"
-              variant="contained"
-              fullWidth
-              size="large"
-              disabled={submitting || loading}
-            >
-              {submitting ? 'Signing in...' : 'Sign In'}
-            </Button>
-          </Box>
-        </Paper>
+        </Box>
+        <Typography variant="caption" sx={{ opacity: 0.85 }}>
+          Djerba, Tunisia • Web Operations Portal
+        </Typography>
       </Box>
 
-      {/* Forgot password modal dialog */}
+      {/* Sign-in panel */}
+      <Box
+        sx={{
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'center',
+          alignItems: 'center',
+          p: { xs: 2, sm: 4 },
+          position: 'relative',
+        }}
+      >
+        <Box sx={{ position: 'absolute', top: 16, insetInlineEnd: 16 }}>
+          <Tooltip title={mode === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}>
+            <IconButton aria-label="Toggle theme" onClick={toggleMode}>
+              {mode === 'light' ? <DarkModeIcon /> : <LightModeIcon />}
+            </IconButton>
+          </Tooltip>
+        </Box>
+
+        <Card sx={{ width: '100%', maxWidth: 420 }}>
+          <CardContent sx={{ p: { xs: 3, sm: 4 } }}>
+            <Stack spacing={1} sx={{ alignItems: 'center', mb: 3 }}>
+              <BrandLogo />
+              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                Admin & Restaurant Portal — Sign In
+              </Typography>
+            </Stack>
+
+            {displayError && (
+              <Alert severity="error" sx={{ mb: 2 }}>
+                {displayError}
+              </Alert>
+            )}
+
+            <Box component="form" onSubmit={handleSubmit} noValidate>
+              <TextField
+                label="Email"
+                type="email"
+                fullWidth
+                required
+                margin="normal"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+
+              <TextField
+                label="Password"
+                type={showPassword ? 'text' : 'password'}
+                fullWidth
+                required
+                margin="normal"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                slotProps={{
+                  input: {
+                    endAdornment: (
+                      <InputAdornment position="end">
+                        <IconButton
+                          aria-label={showPassword ? 'Hide password' : 'Show password'}
+                          onClick={() => setShowPassword((prev) => !prev)}
+                          edge="end"
+                        >
+                          {showPassword ? <VisibilityOff /> : <Visibility />}
+                        </IconButton>
+                      </InputAdornment>
+                    ),
+                  },
+                }}
+              />
+
+              <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 1, mb: 2 }}>
+                <Link component="button" type="button" variant="body2" onClick={handleOpenReset}>
+                  Forgot password?
+                </Link>
+              </Box>
+
+              <Button
+                type="submit"
+                variant="contained"
+                fullWidth
+                size="large"
+                disabled={submitting || loading}
+              >
+                {submitting ? 'Signing in...' : 'Sign In'}
+              </Button>
+            </Box>
+          </CardContent>
+        </Card>
+      </Box>
+
       <Dialog open={resetOpen} onClose={() => setResetOpen(false)} fullWidth maxWidth="xs">
         <DialogTitle>Reset Password</DialogTitle>
         <DialogContent>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
             Enter your account email and we will send you a password reset link.
           </Typography>
           {resetError && (
@@ -216,7 +268,6 @@ export function LoginPage() {
           </Button>
         </DialogActions>
       </Dialog>
-    </Container>
+    </Box>
   );
 }
-

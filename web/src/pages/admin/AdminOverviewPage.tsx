@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Box, Paper, Stack, Typography } from '@mui/material';
+import { Alert, Box, Stack } from '@mui/material';
 import StoreIcon from '@mui/icons-material/Store';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import DeliveryDiningIcon from '@mui/icons-material/DeliveryDining';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
 import { AppShell } from '../../components/AppShell';
+import { PageHeader } from '../../components/PageHeader';
 import { StatCard } from '../../components/StatCard';
 import { useAuth } from '../../contexts/AuthContext';
 import { subscribeToCouriers } from '../../services/adminUserService';
@@ -51,14 +52,10 @@ export function AdminOverviewPage() {
   return (
     <AppShell title="Company Admin">
       <Stack spacing={3}>
-        <Paper variant="outlined" sx={{ p: 3 }}>
-          <Typography variant="h5" gutterBottom>
-            Welcome, {profile?.name}
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Manage Djerba restaurants, restaurant admin accounts, delivery fees, couriers, and live orders.
-          </Typography>
-        </Paper>
+        <PageHeader
+          title={`Welcome, ${profile?.name ?? 'Super Admin'}`}
+          subtitle="Manage Djerba restaurants, restaurant admin accounts, delivery fees, couriers, and live orders."
+        />
 
         {error && <Alert severity="error">{error}</Alert>}
 

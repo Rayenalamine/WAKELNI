@@ -7,9 +7,10 @@ import {
   Skeleton,
   Stack,
   TextField,
-  Typography,
 } from '@mui/material';
 import { AppShell } from '../../components/AppShell';
+import { PageHeader } from '../../components/PageHeader';
+import { PriceText } from '../../components/PriceText';
 import {
   calculateDeliveryFee,
   getDeliverySettings,
@@ -43,7 +44,7 @@ export function DeliverySettingsPage() {
   const perKmNum = Number(pricePerKm);
   const validNumbers =
     !Number.isNaN(baseNum) && baseNum >= 0 && !Number.isNaN(perKmNum) && perKmNum >= 0;
-  const previewFee = validNumbers ? calculateDeliveryFee(baseNum, perKmNum, 5).toFixed(3) : '—';
+  const previewFeeNum = validNumbers ? calculateDeliveryFee(baseNum, perKmNum, 5) : null;
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -68,13 +69,12 @@ export function DeliverySettingsPage() {
 
   return (
     <AppShell title="Delivery Fee Settings">
-      <Paper variant="outlined" sx={{ p: 3, maxWidth: 520 }}>
-        <Typography variant="h5" gutterBottom>
-          Delivery Fee Settings
-        </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-          Configure base delivery fee and per-kilometer rate in Tunisian Dinars (TND).
-        </Typography>
+      <Stack spacing={3}>
+        <PageHeader
+          title="Delivery Fee Settings"
+          subtitle="Configure base delivery fee and per-kilometer rate in Tunisian Dinars (TND)."
+        />
+        <Paper variant="outlined" sx={{ p: 3, maxWidth: 520 }}>
 
         {error && (
           <Alert severity="error" sx={{ mb: 2 }}>
@@ -117,7 +117,9 @@ export function DeliverySettingsPage() {
               <TextField label="Currency" value="TND" disabled fullWidth />
 
               <Alert severity="info">
-                A 5 km delivery costs <strong>{previewFee} TND</strong> (rounded to nearest 0.100).
+                A 5 km delivery costs{' '}
+                {previewFeeNum !== null ? <PriceText amount={previewFeeNum} /> : <strong>—</strong>}{' '}
+                (rounded to nearest 0.100).
               </Alert>
 
               <Button type="submit" variant="contained" disabled={saving}>
@@ -126,7 +128,8 @@ export function DeliverySettingsPage() {
             </Stack>
           </Box>
         )}
-      </Paper>
+        </Paper>
+      </Stack>
     </AppShell>
   );
 }

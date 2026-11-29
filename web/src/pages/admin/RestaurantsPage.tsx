@@ -32,6 +32,7 @@ import ManageAccountsIcon from '@mui/icons-material/ManageAccounts';
 import { AppShell } from '../../components/AppShell';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { EmptyState } from '../../components/EmptyState';
+import { PageHeader } from '../../components/PageHeader';
 import { RestaurantAdminsDialog } from '../../components/RestaurantAdminsDialog';
 import { TableSkeleton } from '../../components/TableSkeleton';
 import {
@@ -215,12 +216,15 @@ export function RestaurantsPage() {
   return (
     <AppShell title="Restaurants">
       <Stack spacing={3}>
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ justifyContent: 'space-between' }}>
-          <Typography variant="h5">Restaurants</Typography>
-          <Button variant="contained" startIcon={<AddIcon />} onClick={openCreate}>
-            Add Restaurant
-          </Button>
-        </Stack>
+        <PageHeader
+          title="Restaurants"
+          subtitle="Create, edit, activate/deactivate restaurants and assign restaurant admins."
+          action={
+            <Button variant="contained" startIcon={<AddIcon />} onClick={openCreate}>
+              Add Restaurant
+            </Button>
+          }
+        />
 
         {error && <Alert severity="error">{error}</Alert>}
 

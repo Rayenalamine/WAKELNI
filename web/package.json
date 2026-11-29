@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "verify:firebase": "node scripts/verify-firebase.mjs",
     "test:rules:live": "node scripts/test-rules-live.mjs",
-    "test:rules": "firebase emulators:exec --only firestore --config ../firebase.json \"node --test scripts/rules.emulator.test.mjs\""
+    "test:rules": "firebase emulators:exec --only firestore --config ../firebase.json \"node --test scripts/rules.emulator.test.mjs\"",
+    "check:contrast": "node scripts/check-contrast.mjs"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
@@ -29,6 +30,7 @@
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^6.1.1",
     "oxlint": "^1.81.0",
+    "playwright": "^1.65.1",
     "typescript": "~6.0.2",
     "vite": "^8.3.0"
   }

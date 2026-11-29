@@ -1,21 +1,24 @@
-import { Chip, type ChipProps } from '@mui/material';
+import { Chip } from '@mui/material';
+import { useThemeMode } from '../contexts/ThemeModeContext';
+import { getOrderStatusToken } from '../theme/theme';
 import type { OrderStatus } from '../types/models';
 
-const STATUS_COLOR_MAP: Record<OrderStatus, ChipProps['color']> = {
-  PLACED: 'info',
-  ACCEPTED: 'primary',
-  REJECTED: 'error',
-  CANCELLED: 'default',
-  PREPARING: 'warning',
-  READY: 'secondary',
-  PICKED_UP: 'info',
-  DELIVERED: 'success',
-};
-
 /**
- * Displays an order status using MUI semantic palette colors.
+ * Displays an order status using WCAG AA status tokens from design/tokens.json.
  */
 export function StatusChip({ status }: { status: OrderStatus }) {
-  return <Chip label={status} color={STATUS_COLOR_MAP[status]} size="small" />;
-}
+  const { mode } = useThemeMode();
+  const token = getOrderStatusToken(mode, status);
 
+  return (
+    <Chip
+      label={status}
+      size="small"
+      sx={{
+        bgcolor: token.bg,
+        color: token.text,
+        fontWeight: 700,
+      }}
+    />
+  );
+}

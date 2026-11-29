@@ -11,11 +11,11 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  Typography,
 } from '@mui/material';
 import { AppShell } from '../../components/AppShell';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { EmptyState } from '../../components/EmptyState';
+import { PageHeader } from '../../components/PageHeader';
 import { TableSkeleton } from '../../components/TableSkeleton';
 import { setUserSuspended, subscribeToCouriers } from '../../services/adminUserService';
 import type { UserProfile } from '../../types/models';
@@ -61,7 +61,10 @@ export function CouriersPage() {
   return (
     <AppShell title="Couriers">
       <Stack spacing={3}>
-        <Typography variant="h5">Couriers</Typography>
+        <PageHeader
+          title="Couriers"
+          subtitle="View registered couriers and suspend or reactivate their accounts."
+        />
 
         {error && <Alert severity="error">{error}</Alert>}
 

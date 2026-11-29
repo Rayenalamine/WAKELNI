@@ -13,10 +13,11 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  Typography,
 } from '@mui/material';
 import { AppShell } from '../../components/AppShell';
 import { EmptyState } from '../../components/EmptyState';
+import { PageHeader } from '../../components/PageHeader';
+import { PriceText } from '../../components/PriceText';
 import { StatusChip } from '../../components/StatusChip';
 import { TableSkeleton } from '../../components/TableSkeleton';
 import { subscribeToAllOrders } from '../../services/orderQueryService';
@@ -84,7 +85,10 @@ export function AdminOrdersPage() {
   return (
     <AppShell title="Orders">
       <Stack spacing={3}>
-        <Typography variant="h5">All Orders (Live)</Typography>
+        <PageHeader
+          title="All Orders (Live)"
+          subtitle="Real-time view of the latest 200 orders across all restaurants."
+        />
 
         {error && <Alert severity="error">{error}</Alert>}
 
@@ -153,7 +157,9 @@ export function AdminOrdersPage() {
                     <TableCell>
                       <StatusChip status={o.status} />
                     </TableCell>
-                    <TableCell>{o.total?.toFixed(3)} TND</TableCell>
+                    <TableCell>
+                      <PriceText amount={o.total ?? 0} />
+                    </TableCell>
                     <TableCell>{o.createdAt?.toDate?.().toLocaleString() ?? '—'}</TableCell>
                   </TableRow>
                 ))}

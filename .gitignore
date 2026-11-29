@@ -4,6 +4,7 @@ node_modules/
 # Build outputs
 dist/
 web/dist/
+web/screenshots/
 
 # Environment variables (never commit real secrets)
 .env
