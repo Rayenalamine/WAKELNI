@@ -69,3 +69,4 @@ console.table(results);
 if (results.some((r) => r.Status === 'FAIL')) {
   process.exitCode = 1;
 }
+
