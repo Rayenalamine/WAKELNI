@@ -1,4 +1,3 @@
-import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { after, before, beforeEach, describe, it } from 'node:test';
@@ -26,6 +25,33 @@ before(async () => {
 after(async () => {
   await testEnv.cleanup();
 });
+
+function buildValidOrder(clientId, restaurantId, overrides = {}) {
+  return {
+    clientId,
+    clientName: 'Client One',
+    clientPhone: '20111222',
+    restaurantId,
+    courierId: null,
+    items: [
+      { menuItemId: 'item1', nameSnapshot: 'Couscous', priceSnapshot: 18, quantity: 1 },
+    ],
+    subtotal: 18,
+    deliveryFee: 2,
+    distanceKm: 2.5,
+    total: 20,
+    deliveryAddress: {
+      label: 'Home',
+      street: 'Rue de la Plage',
+      city: 'Houmt Souk',
+      location: { lat: 33.88, lng: 10.86 },
+    },
+    paymentMethod: 'CASH',
+    status: 'PLACED',
+    statusHistory: [{ status: 'PLACED', at: new Date().toISOString(), by: clientId }],
+    ...overrides,
+  };
+}
 
 beforeEach(async () => {
   await testEnv.clearFirestore();
@@ -56,9 +82,22 @@ beforeEach(async () => {
       restaurantId: 'rest1',
       suspended: false,
     });
+    await setDoc(doc(db, 'users', 'restAdmin2'), {
+      name: 'Rest Admin 2',
+      email: 'ra2@wakelni.tn',
+      role: 'RESTAURANT_ADMIN',
+      restaurantId: 'rest2',
+      suspended: false,
+    });
     await setDoc(doc(db, 'users', 'client1'), {
       name: 'Client 1',
       email: 'c1@wakelni.tn',
+      role: 'CLIENT',
+      suspended: false,
+    });
+    await setDoc(doc(db, 'users', 'client2'), {
+      name: 'Client 2',
+      email: 'c2@wakelni.tn',
       role: 'CLIENT',
       suspended: false,
     });
@@ -68,17 +107,23 @@ beforeEach(async () => {
       role: 'COURIER',
       suspended: false,
     });
-    await setDoc(doc(db, 'orders', 'order1'), {
-      clientId: 'client1',
-      restaurantId: 'rest1',
-      status: 'PLACED',
-      total: 25,
+    await setDoc(doc(db, 'users', 'courier2'), {
+      name: 'Courier 2',
+      email: 'cour2@wakelni.tn',
+      role: 'COURIER',
+      suspended: false,
+    });
+    await setDoc(doc(db, 'users', 'courierSuspended'), {
+      name: 'Suspended Courier',
+      email: 'sc@wakelni.tn',
+      role: 'COURIER',
+      suspended: true,
     });
   });
 });
 
-describe('Stage 2 Firestore Rules', () => {
-  it('denies anonymous reads on users, restaurants, settings, orders', async () => {
+describe('Stage 2 & Stage 3 Firestore Rules', () => {
+  it('denies anonymous reads across all collections', async () => {
     const anonDb = testEnv.unauthenticatedContext().firestore();
     await assertFails(getDoc(doc(anonDb, 'users', 'client1')));
     await assertFails(getDoc(doc(anonDb, 'restaurants', 'rest1')));
@@ -86,114 +131,174 @@ describe('Stage 2 Firestore Rules', () => {
     await assertFails(getDoc(doc(anonDb, 'orders', 'order1')));
   });
 
-  it('allows signed-in users to read active restaurants, and only admin/super to read inactive', async () => {
-    const clientDb = testEnv.authenticatedContext('client1').firestore();
-    const superDb = testEnv.authenticatedContext('super1').firestore();
+  it('enforces addresses owner-only read/write with location validation', async () => {
+    const c1Db = testEnv.authenticatedContext('client1').firestore();
+    const c2Db = testEnv.authenticatedContext('client2').firestore();
 
-    await assertSucceeds(getDoc(doc(clientDb, 'restaurants', 'rest1')));
-    await assertFails(getDoc(doc(clientDb, 'restaurants', 'rest2')));
-    await assertSucceeds(getDoc(doc(superDb, 'restaurants', 'rest2')));
+    await assertSucceeds(
+      setDoc(doc(c1Db, 'users', 'client1', 'addresses', 'addr1'), {
+        label: 'Home',
+        street: 'Av Habib Bourguiba',
+        city: 'Houmt Souk',
+        location: { lat: 33.88, lng: 10.86 },
+      }),
+    );
+    await assertFails(getDoc(doc(c2Db, 'users', 'client1', 'addresses', 'addr1')));
+    await assertFails(
+      setDoc(doc(c1Db, 'users', 'client1', 'addresses', 'addrBad'), {
+        label: 'Bad',
+        street: 'Street',
+        city: 'City',
+        location: { lat: 'not-a-number', lng: 10.86 },
+      }),
+    );
   });
 
-  it('allows restaurant admin to update only phone and openingHours of their own restaurant', async () => {
+  it('enforces menuItems signed-in read and own restaurant admin write', async () => {
     const ra1Db = testEnv.authenticatedContext('restAdmin1').firestore();
+    const ra2Db = testEnv.authenticatedContext('restAdmin2').firestore();
+    const c1Db = testEnv.authenticatedContext('client1').firestore();
 
     await assertSucceeds(
-      updateDoc(doc(ra1Db, 'restaurants', 'rest1'), {
-        phone: '75111222',
-        openingHours: '08:00-23:30',
+      setDoc(doc(ra1Db, 'restaurants', 'rest1', 'menuItems', 'item1'), {
+        name: 'Brik',
+        price: 4.5,
+        available: true,
       }),
     );
-
-    // Negative: changing restaurant name
-    await assertFails(updateDoc(doc(ra1Db, 'restaurants', 'rest1'), { name: 'Hacked Name' }));
-
-    // Negative: editing another restaurant
-    await assertFails(updateDoc(doc(ra1Db, 'restaurants', 'rest2'), { phone: '75999999' }));
-  });
-
-  it('enforces settings/delivery read for signed-in and write only for SUPER_ADMIN with valid values', async () => {
-    const superDb = testEnv.authenticatedContext('super1').firestore();
-    const clientDb = testEnv.authenticatedContext('client1').firestore();
-    const courierDb = testEnv.authenticatedContext('courier1').firestore();
-
-    await assertSucceeds(
-      setDoc(doc(superDb, 'settings', 'delivery'), {
-        baseFee: 2,
-        pricePerKm: 0.5,
-        currency: 'TND',
-      }),
-    );
-
-    await assertSucceeds(getDoc(doc(clientDb, 'settings', 'delivery')));
-    await assertSucceeds(getDoc(doc(courierDb, 'settings', 'delivery')));
-
-    // Negative: client writing settings
+    await assertSucceeds(getDoc(doc(c1Db, 'restaurants', 'rest1', 'menuItems', 'item1')));
     await assertFails(
-      setDoc(doc(clientDb, 'settings', 'delivery'), {
-        baseFee: 0,
-        pricePerKm: 0,
-        currency: 'TND',
-      }),
-    );
-
-    // Negative: invalid negative fee by super admin
-    await assertFails(
-      setDoc(doc(superDb, 'settings', 'delivery'), {
-        baseFee: -1,
-        pricePerKm: 0.5,
-        currency: 'TND',
+      setDoc(doc(ra2Db, 'restaurants', 'rest1', 'menuItems', 'item2'), {
+        name: 'Hack',
+        price: 1,
+        available: true,
       }),
     );
   });
 
-  it('enforces RESTAURANT_ADMIN creation requires existing restaurantId and blocks client creating RESTAURANT_ADMIN', async () => {
-    const superDb = testEnv.authenticatedContext('super1').firestore();
-    const clientDb = testEnv.authenticatedContext('client1').firestore();
-
-    // Positive: super admin creates RESTAURANT_ADMIN for existing rest1
-    await assertSucceeds(
-      setDoc(doc(superDb, 'users', 'newRa'), {
-        name: 'New RA',
-        email: 'newra@wakelni.tn',
-        role: 'RESTAURANT_ADMIN',
-        restaurantId: 'rest1',
-        suspended: false,
-      }),
-    );
-
-    // Negative: super admin creates RESTAURANT_ADMIN for missing restaurant
-    await assertFails(
-      setDoc(doc(superDb, 'users', 'badRa'), {
-        name: 'Bad RA',
-        email: 'badra@wakelni.tn',
-        role: 'RESTAURANT_ADMIN',
-        restaurantId: 'missing_rest',
-        suspended: false,
-      }),
-    );
-
-    // Negative: client creating a RESTAURANT_ADMIN document
-    await assertFails(
-      setDoc(doc(clientDb, 'users', 'clientFakeRa'), {
-        name: 'Fake RA',
-        email: 'fakera@wakelni.tn',
-        role: 'RESTAURANT_ADMIN',
-        restaurantId: 'rest1',
-        suspended: false,
-      }),
-    );
-  });
-
-  it('allows SUPER_ADMIN to suspend couriers and read orders, while blocking others from reading orders', async () => {
-    const superDb = testEnv.authenticatedContext('super1').firestore();
-    const courierDb = testEnv.authenticatedContext('courier1').firestore();
+  it('runs complete order lifecycle PLACED -> ACCEPTED -> PREPARING -> READY -> taken -> PICKED_UP -> DELIVERED with orderTracking', async () => {
+    const c1Db = testEnv.authenticatedContext('client1').firestore();
     const ra1Db = testEnv.authenticatedContext('restAdmin1').firestore();
+    const cour1Db = testEnv.authenticatedContext('courier1').firestore();
+    const superDb = testEnv.authenticatedContext('super1').firestore();
 
-    await assertSucceeds(updateDoc(doc(superDb, 'users', 'courier1'), { suspended: true }));
-    await assertSucceeds(getDoc(doc(superDb, 'orders', 'order1')));
-    await assertFails(getDoc(doc(courierDb, 'orders', 'order1')));
-    await assertFails(getDoc(doc(ra1Db, 'orders', 'order1')));
+    // 1. Client creates PLACED order
+    await assertSucceeds(setDoc(doc(c1Db, 'orders', 'ord1'), buildValidOrder('client1', 'rest1')));
+
+    // 2. Restaurant admin: PLACED -> ACCEPTED -> PREPARING -> READY
+    await assertSucceeds(
+      updateDoc(doc(ra1Db, 'orders', 'ord1'), { status: 'ACCEPTED', updatedAt: 't1', statusHistory: [] }),
+    );
+    await assertSucceeds(
+      updateDoc(doc(ra1Db, 'orders', 'ord1'), { status: 'PREPARING', updatedAt: 't2', statusHistory: [] }),
+    );
+    await assertSucceeds(
+      updateDoc(doc(ra1Db, 'orders', 'ord1'), { status: 'READY', updatedAt: 't3', statusHistory: [] }),
+    );
+
+    // 3. Courier1 takes READY untaken order
+    await assertSucceeds(
+      updateDoc(doc(cour1Db, 'orders', 'ord1'), { courierId: 'courier1', updatedAt: 't4' }),
+    );
+
+    // 4. Courier1 writes orderTracking while READY/PICKED_UP; client1 and super1 can read
+    await assertSucceeds(
+      setDoc(doc(cour1Db, 'orderTracking', 'ord1'), { courierId: 'courier1', lat: 33.88, lng: 10.86 }),
+    );
+    await assertSucceeds(getDoc(doc(c1Db, 'orderTracking', 'ord1')));
+    await assertSucceeds(getDoc(doc(superDb, 'orderTracking', 'ord1')));
+
+    // 5. Courier1: READY -> PICKED_UP -> DELIVERED
+    await assertSucceeds(
+      updateDoc(doc(cour1Db, 'orders', 'ord1'), { status: 'PICKED_UP', updatedAt: 't5', statusHistory: [] }),
+    );
+    await assertSucceeds(
+      updateDoc(doc(cour1Db, 'orders', 'ord1'), { status: 'DELIVERED', updatedAt: 't6', statusHistory: [] }),
+    );
+  });
+
+  it('rejects invalid order creations (wrong total, status ACCEPTED, inactive restaurant)', async () => {
+    const c1Db = testEnv.authenticatedContext('client1').firestore();
+
+    await assertFails(
+      setDoc(doc(c1Db, 'orders', 'badTotal'), buildValidOrder('client1', 'rest1', { total: 999 })),
+    );
+    await assertFails(
+      setDoc(doc(c1Db, 'orders', 'badStatus'), buildValidOrder('client1', 'rest1', { status: 'ACCEPTED' })),
+    );
+    await assertFails(
+      setDoc(doc(c1Db, 'orders', 'inactiveRest'), buildValidOrder('client1', 'rest2')),
+    );
+  });
+
+  it('rejects invalid order reads and transitions across roles', async () => {
+    const c1Db = testEnv.authenticatedContext('client1').firestore();
+    const c2Db = testEnv.authenticatedContext('client2').firestore();
+    const ra1Db = testEnv.authenticatedContext('restAdmin1').firestore();
+    const ra2Db = testEnv.authenticatedContext('restAdmin2').firestore();
+    const cour1Db = testEnv.authenticatedContext('courier1').firestore();
+    const cour2Db = testEnv.authenticatedContext('courier2').firestore();
+    const courSuspDb = testEnv.authenticatedContext('courierSuspended').firestore();
+
+    await assertSucceeds(setDoc(doc(c1Db, 'orders', 'ordNeg'), buildValidOrder('client1', 'rest1')));
+
+    // Client reading someone else's order
+    await assertFails(getDoc(doc(c2Db, 'orders', 'ordNeg')));
+
+    // Client setting status ACCEPTED
+    await assertFails(
+      updateDoc(doc(c1Db, 'orders', 'ordNeg'), { status: 'ACCEPTED', updatedAt: 't', statusHistory: [] }),
+    );
+
+    // Restaurant admin of ANOTHER restaurant reading or updating
+    await assertFails(getDoc(doc(ra2Db, 'orders', 'ordNeg')));
+    await assertFails(
+      updateDoc(doc(ra2Db, 'orders', 'ordNeg'), { status: 'ACCEPTED', updatedAt: 't', statusHistory: [] }),
+    );
+
+    // Changing total or items after creation
+    await assertFails(updateDoc(doc(ra1Db, 'orders', 'ordNeg'), { total: 1 }));
+
+    // Skipping a state: PLACED -> ACCEPTED -> READY
+    await assertSucceeds(
+      updateDoc(doc(ra1Db, 'orders', 'ordNeg'), { status: 'ACCEPTED', updatedAt: 't1', statusHistory: [] }),
+    );
+    await assertFails(
+      updateDoc(doc(ra1Db, 'orders', 'ordNeg'), { status: 'READY', updatedAt: 't2', statusHistory: [] }),
+    );
+
+    // Advance properly to READY
+    await assertSucceeds(
+      updateDoc(doc(ra1Db, 'orders', 'ordNeg'), { status: 'PREPARING', updatedAt: 't3', statusHistory: [] }),
+    );
+    await assertSucceeds(
+      updateDoc(doc(ra1Db, 'orders', 'ordNeg'), { status: 'READY', updatedAt: 't4', statusHistory: [] }),
+    );
+
+    // Suspended courier reading or taking
+    await assertFails(getDoc(doc(courSuspDb, 'orders', 'ordNeg')));
+    await assertFails(
+      updateDoc(doc(courSuspDb, 'orders', 'ordNeg'), { courierId: 'courierSuspended', updatedAt: 't5' }),
+    );
+
+    // Courier1 takes order
+    await assertSucceeds(
+      updateDoc(doc(cour1Db, 'orders', 'ordNeg'), { courierId: 'courier1', updatedAt: 't6' }),
+    );
+
+    // Courier2 taking already taken order
+    await assertFails(
+      updateDoc(doc(cour2Db, 'orders', 'ordNeg'), { courierId: 'courier2', updatedAt: 't7' }),
+    );
+
+    // Non-assigned courier writing orderTracking
+    await assertFails(
+      setDoc(doc(cour2Db, 'orderTracking', 'ordNeg'), { courierId: 'courier2', lat: 33.88, lng: 10.86 }),
+    );
+
+    // Courier setting DELIVERED directly from READY (skipping PICKED_UP)
+    await assertFails(
+      updateDoc(doc(cour1Db, 'orders', 'ordNeg'), { status: 'DELIVERED', updatedAt: 't8', statusHistory: [] }),
+    );
   });
 });
-

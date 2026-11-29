@@ -4,7 +4,6 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ThemeModeProvider } from './contexts/ThemeModeContext';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { RestaurantDashboardPage } from './pages/RestaurantDashboardPage';
 import { UnauthorizedPage } from './pages/UnauthorizedPage';
 import { AdminOrdersPage } from './pages/admin/AdminOrdersPage';
 import { AdminOverviewPage } from './pages/admin/AdminOverviewPage';
@@ -12,6 +11,10 @@ import { CouriersPage } from './pages/admin/CouriersPage';
 import { DeliverySettingsPage } from './pages/admin/DeliverySettingsPage';
 import { RestaurantsPage } from './pages/admin/RestaurantsPage';
 import { StyleguidePage } from './pages/dev/StyleguidePage';
+import { RestaurantMenuPage } from './pages/restaurant/RestaurantMenuPage';
+import { RestaurantOrdersPage } from './pages/restaurant/RestaurantOrdersPage';
+import { RestaurantOverviewPage } from './pages/restaurant/RestaurantOverviewPage';
+import { RestaurantProfilePage } from './pages/restaurant/RestaurantProfilePage';
 
 function RootRedirect() {
   const { user, role, loading } = useAuth();
@@ -89,11 +92,41 @@ export default function App() {
             />
 
             <Route
-              path="/restaurant/*"
+              path="/restaurant"
               element={
                 <RequireAuth>
                   <RequireRole allowedRoles={['RESTAURANT_ADMIN']}>
-                    <RestaurantDashboardPage />
+                    <RestaurantOverviewPage />
+                  </RequireRole>
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/restaurant/menu"
+              element={
+                <RequireAuth>
+                  <RequireRole allowedRoles={['RESTAURANT_ADMIN']}>
+                    <RestaurantMenuPage />
+                  </RequireRole>
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/restaurant/orders"
+              element={
+                <RequireAuth>
+                  <RequireRole allowedRoles={['RESTAURANT_ADMIN']}>
+                    <RestaurantOrdersPage />
+                  </RequireRole>
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/restaurant/profile"
+              element={
+                <RequireAuth>
+                  <RequireRole allowedRoles={['RESTAURANT_ADMIN']}>
+                    <RestaurantProfilePage />
                   </RequireRole>
                 </RequireAuth>
               }

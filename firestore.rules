@@ -35,6 +35,14 @@ service cloud.firestore {
         && userDoc().restaurantId == restaurantId;
     }
 
+    // Helper: true when the caller is an active (non-suspended) COURIER.
+    function isNonSuspendedCourier() {
+      return isSignedIn()
+        && userExists()
+        && role() == 'COURIER'
+        && userDoc().suspended == false;
+    }
+
     match /users/{userId} {
       allow read: if isSignedIn() && (request.auth.uid == userId || isSuperAdmin());
 
@@ -65,6 +73,20 @@ service cloud.firestore {
       );
 
       allow delete: if isSuperAdmin();
+
+      // Saved delivery addresses (owner only).
+      match /addresses/{addressId} {
+        allow read, delete: if isSignedIn() && request.auth.uid == userId;
+
+        allow create, update: if isSignedIn()
+          && request.auth.uid == userId
+          && request.resource.data.label is string
+          && request.resource.data.street is string
+          && request.resource.data.city is string
+          && request.resource.data.location is map
+          && request.resource.data.location.lat is number
+          && request.resource.data.location.lng is number;
+      }
     }
 
     match /restaurants/{restaurantId} {
@@ -80,6 +102,19 @@ service cloud.firestore {
         isRestaurantAdminOf(restaurantId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phone', 'openingHours'])
       );
+
+      // Menu items subcollection.
+      match /menuItems/{itemId} {
+        allow read: if isSignedIn();
+
+        allow create, update: if isRestaurantAdminOf(restaurantId)
+          && request.resource.data.name is string
+          && request.resource.data.price is number
+          && request.resource.data.price >= 0
+          && request.resource.data.available is bool;
+
+        allow delete: if isRestaurantAdminOf(restaurantId);
+      }
     }
 
     match /settings/{docId} {
@@ -95,10 +130,89 @@ service cloud.firestore {
     }
 
     match /orders/{orderId} {
-      allow read: if isSuperAdmin();
-      allow write: if false;
+      allow read: if (isSignedIn() && resource.data.clientId == request.auth.uid)
+        || isRestaurantAdminOf(resource.data.restaurantId)
+        || (
+          isNonSuspendedCourier()
+          && (
+            (resource.data.status == 'READY' && resource.data.courierId == null)
+            || resource.data.courierId == request.auth.uid
+          )
+        )
+        || isSuperAdmin();
+
+      allow create: if isSignedIn()
+        && userExists()
+        && role() == 'CLIENT'
+        && request.resource.data.clientId == request.auth.uid
+        && request.resource.data.clientName is string
+        && request.resource.data.clientPhone is string
+        && request.resource.data.status == 'PLACED'
+        && request.resource.data.courierId == null
+        && request.resource.data.paymentMethod == 'CASH'
+        && request.resource.data.items is list
+        && request.resource.data.items.size() > 0
+        && request.resource.data.restaurantId is string
+        && exists(/databases/$(database)/documents/restaurants/$(request.resource.data.restaurantId))
+        && get(/databases/$(database)/documents/restaurants/$(request.resource.data.restaurantId)).data.active == true
+        && request.resource.data.subtotal is number
+        && request.resource.data.subtotal >= 0
+        && request.resource.data.deliveryFee is number
+        && request.resource.data.deliveryFee >= 0
+        && request.resource.data.total == request.resource.data.subtotal + request.resource.data.deliveryFee
+        && request.resource.data.statusHistory is list
+        && request.resource.data.statusHistory.size() == 1
+        && request.resource.data.statusHistory[0].status == 'PLACED';
+
+      allow update: if (
+        // Restaurant admin transitions: PLACED -> ACCEPTED|REJECTED, ACCEPTED -> PREPARING, PREPARING -> READY
+        isRestaurantAdminOf(resource.data.restaurantId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'statusHistory'])
+        && (
+          (resource.data.status == 'PLACED' && request.resource.data.status in ['ACCEPTED', 'REJECTED'])
+          || (resource.data.status == 'ACCEPTED' && request.resource.data.status == 'PREPARING')
+          || (resource.data.status == 'PREPARING' && request.resource.data.status == 'READY')
+        )
+      ) || (
+        // Client cancellation: PLACED -> CANCELLED
+        isSignedIn()
+        && resource.data.clientId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'statusHistory'])
+        && resource.data.status == 'PLACED'
+        && request.resource.data.status == 'CANCELLED'
+      ) || (
+        // Non-suspended courier takes an untaken READY order
+        isNonSuspendedCourier()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['courierId', 'updatedAt'])
+        && resource.data.status == 'READY'
+        && resource.data.courierId == null
+        && request.resource.data.courierId == request.auth.uid
+      ) || (
+        // Non-suspended assigned courier: READY -> PICKED_UP -> DELIVERED
+        isNonSuspendedCourier()
+        && resource.data.courierId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'statusHistory'])
+        && (
+          (resource.data.status == 'READY' && request.resource.data.status == 'PICKED_UP')
+          || (resource.data.status == 'PICKED_UP' && request.resource.data.status == 'DELIVERED')
+        )
+      );
+
+      // Orders are never deleted by clients.
+      allow delete: if false;
     }
 
-    // All other collections are denied by default until Stages 3-4.
+    match /orderTracking/{orderId} {
+      allow read: if isSuperAdmin() || (
+        isSignedIn()
+        && exists(/databases/$(database)/documents/orders/$(orderId))
+        && get(/databases/$(database)/documents/orders/$(orderId)).data.clientId == request.auth.uid
+      );
+
+      allow write: if isNonSuspendedCourier()
+        && exists(/databases/$(database)/documents/orders/$(orderId))
+        && get(/databases/$(database)/documents/orders/$(orderId)).data.courierId == request.auth.uid
+        && get(/databases/$(database)/documents/orders/$(orderId)).data.status in ['READY', 'PICKED_UP'];
+    }
   }
 }

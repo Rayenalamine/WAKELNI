@@ -111,6 +111,9 @@ export interface OrderStatusHistoryEntry {
 export interface Order {
   id?: string;
   clientId: string;
+  /** Snapshots copied from the client profile at order creation. */
+  clientName: string;
+  clientPhone: string;
   restaurantId: string;
   /** Null until a courier claims the READY order via a Firestore transaction. */
   courierId: string | null;

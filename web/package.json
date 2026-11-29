@@ -11,7 +11,9 @@
     "verify:firebase": "node scripts/verify-firebase.mjs",
     "test:rules:live": "node scripts/test-rules-live.mjs",
     "test:rules": "firebase emulators:exec --only firestore --config ../firebase.json \"node --test scripts/rules.emulator.test.mjs\"",
-    "check:contrast": "node scripts/check-contrast.mjs"
+    "check:contrast": "node scripts/check-contrast.mjs",
+    "dev:create-test-order": "node scripts/dev-create-test-order.mjs",
+    "dev:cleanup-test-data": "node scripts/dev-cleanup-test-data.mjs"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",

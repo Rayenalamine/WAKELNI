@@ -33,3 +33,17 @@ npm run verify:firebase
 
 This checks that all `VITE_FIREBASE_*` variables are set, Email/Password Auth is enabled, and Cloud Firestore exists and is locked by security rules.
 
+## Firestore Data Model
+
+- `users/{uid}` — `name`, `email`, `phone`, `role` (`SUPER_ADMIN` | `RESTAURANT_ADMIN` | `CLIENT` | `COURIER`), `restaurantId` (restaurant admins only), `suspended` (couriers, default `false`), `isAvailable` (couriers), `language`, `createdAt`
+- `users/{uid}/addresses/{id}` — `label`, `street`, `city`, `location { lat, lng }`
+- `restaurants/{id}` — `name`, `description`, `address`, `location { lat, lng }`, `phone`, `openingHours`, `imageUrl`, `active`, `createdAt`
+- `restaurants/{id}/menuItems/{id}` — `name`, `description`, `price` (TND), `category`, `imageUrl`, `available`
+- `orders/{id}` — `clientId`, `clientName`, `clientPhone`, `restaurantId`, `courierId` (`null` until taken), `items [{ menuItemId, nameSnapshot, priceSnapshot, quantity }]`, `subtotal`, `deliveryFee`, `distanceKm`, `total`, `deliveryAddress { label, street, city, location { lat, lng } }`, `paymentMethod` (`"CASH"`), `status`, `statusHistory [{ status, at, by }]`, `createdAt`, `updatedAt`
+- `orderTracking/{orderId}` — `courierId`, `lat`, `lng`, `updatedAt`
+- `settings/delivery` — `baseFee`, `pricePerKm`, `currency` (`"TND"`)
+
+### Known Security Rules Limitation
+
+Cloud Firestore Security Rules do not support loops (`for`/`map`) over arrays. Therefore, `firestore.rules` verifies `total == subtotal + deliveryFee` and `items.size() > 0` on order creation, but **cannot** recompute `subtotal` by summing `priceSnapshot * quantity` across `items`.
+

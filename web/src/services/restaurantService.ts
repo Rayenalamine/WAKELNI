@@ -84,6 +84,44 @@ export async function updateRestaurant(id: string, input: RestaurantInput): Prom
 }
 
 /**
+ * Subscribes to a single restaurant document in real time.
+ */
+export function subscribeToRestaurant(
+  restaurantId: string,
+  onData: (restaurant: Restaurant | null) => void,
+  onError: (error: Error) => void,
+): Unsubscribe {
+  return onSnapshot(
+    doc(db, 'restaurants', restaurantId),
+    (snapshot) => {
+      if (!snapshot.exists()) {
+        onData(null);
+        return;
+      }
+      onData({
+        id: snapshot.id,
+        ...(snapshot.data() as Omit<Restaurant, 'id'>),
+      });
+    },
+    (err) => onError(err),
+  );
+}
+
+/**
+ * Updates only phone and openingHours of a restaurant (FR-26 for RESTAURANT_ADMIN).
+ */
+export async function updateRestaurantProfile(
+  restaurantId: string,
+  phone: string,
+  openingHours: string,
+): Promise<void> {
+  await updateDoc(doc(db, 'restaurants', restaurantId), {
+    phone: phone.trim(),
+    openingHours: openingHours.trim(),
+  });
+}
+
+/**
  * Activates or deactivates a restaurant (soft delete instead of hard delete).
  */
 export async function setRestaurantActive(id: string, active: boolean): Promise<void> {

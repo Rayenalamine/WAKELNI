@@ -25,6 +25,7 @@ import LocalShippingIcon from '@mui/icons-material/LocalShipping';
 import LogoutIcon from '@mui/icons-material/Logout';
 import MenuIcon from '@mui/icons-material/Menu';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
+import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
 import StorefrontIcon from '@mui/icons-material/Storefront';
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -48,6 +49,9 @@ const ADMIN_NAV_ITEMS = [
 
 const RESTAURANT_NAV_ITEMS = [
   { label: 'Dashboard', path: '/restaurant', icon: <DashboardIcon /> },
+  { label: 'Menu', path: '/restaurant/menu', icon: <RestaurantMenuIcon /> },
+  { label: 'Orders', path: '/restaurant/orders', icon: <ReceiptLongIcon /> },
+  { label: 'Profile', path: '/restaurant/profile', icon: <StorefrontIcon /> },
 ];
 
 /**

@@ -5,6 +5,7 @@ node_modules/
 dist/
 web/dist/
 web/screenshots/
+web/.test-order-state.json
 
 # Environment variables (never commit real secrets)
 .env
