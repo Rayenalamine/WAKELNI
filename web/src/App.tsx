@@ -1,8 +1,13 @@
 import { CssBaseline, ThemeProvider, createTheme } from '@mui/material';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { HomePage } from './pages/HomePage';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { RequireAuth, RequireRole, getHomePathForRole } from './components/RouteGuards';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { AdminDashboardPage } from './pages/AdminDashboardPage';
+import { LoginPage } from './pages/LoginPage';
+import { NotFoundPage } from './pages/NotFoundPage';
+import { RestaurantDashboardPage } from './pages/RestaurantDashboardPage';
+import { UnauthorizedPage } from './pages/UnauthorizedPage';
 
-// Default Material UI theme for Wakelni.
 const theme = createTheme({
   palette: {
     primary: {
@@ -14,18 +19,53 @@ const theme = createTheme({
   },
 });
 
+function RootRedirect() {
+  const { user, role, loading } = useAuth();
+  if (loading) return null;
+  if (!user) return <Navigate to="/login" replace />;
+  return <Navigate to={getHomePathForRole(role)} replace />;
+}
+
 /**
- * Root application component: provides MUI theme, CSS reset, and client-side routing.
+ * Root application component: provides MUI theme, AuthContext, and protected routes.
  */
 export default function App() {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-        </Routes>
-      </BrowserRouter>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<RootRedirect />} />
+            <Route path="/login" element={<LoginPage />} />
+
+            <Route
+              path="/admin/*"
+              element={
+                <RequireAuth>
+                  <RequireRole allowedRoles={['SUPER_ADMIN']}>
+                    <AdminDashboardPage />
+                  </RequireRole>
+                </RequireAuth>
+              }
+            />
+
+            <Route
+              path="/restaurant/*"
+              element={
+                <RequireAuth>
+                  <RequireRole allowedRoles={['RESTAURANT_ADMIN']}>
+                    <RestaurantDashboardPage />
+                  </RequireRole>
+                </RequireAuth>
+              }
+            />
+
+            <Route path="/unauthorized" element={<UnauthorizedPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
     </ThemeProvider>
   );
 }

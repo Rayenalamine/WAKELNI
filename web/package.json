@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "verify:firebase": "node scripts/verify-firebase.mjs"
+    "verify:firebase": "node scripts/verify-firebase.mjs",
+    "test:rules:live": "node scripts/test-rules-live.mjs"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",

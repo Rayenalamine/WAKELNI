@@ -1,12 +1,50 @@
 rules_version = '2';
 
-// Starter Firestore security rules for Wakelni.
-// Deny all reads and writes by default until role-based rules are added in Stage 1+.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if false;
+    // Helper: true when the request carries a valid Firebase Auth token.
+    function isSignedIn() {
+      return request.auth != null;
     }
+
+    // Helper: reads the caller's role from their users/{uid} document.
+    function role() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    // Helper: true when the caller is a signed-in SUPER_ADMIN.
+    function isSuperAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && role() == 'SUPER_ADMIN';
+    }
+
+    match /users/{userId} {
+      // Users can read their own profile; SUPER_ADMIN can read all profiles.
+      allow read: if isSignedIn() && (request.auth.uid == userId || isSuperAdmin());
+
+      // Self-registration: only own document, CLIENT or COURIER, no restaurantId, suspended == false.
+      // SUPER_ADMIN can create any user document (e.g., RESTAURANT_ADMIN).
+      allow create: if isSuperAdmin() || (
+        isSignedIn()
+        && request.auth.uid == userId
+        && request.resource.data.role in ['CLIENT', 'COURIER']
+        && !('restaurantId' in request.resource.data)
+        && request.resource.data.suspended == false
+      );
+
+      // Users can update their own profile except role, restaurantId, and suspended.
+      // SUPER_ADMIN can update any user document.
+      allow update: if isSuperAdmin() || (
+        isSignedIn()
+        && request.auth.uid == userId
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'restaurantId', 'suspended'])
+      );
+
+      // Only SUPER_ADMIN can delete user documents.
+      allow delete: if isSuperAdmin();
+    }
+
+    // All other collections are denied by default until Stages 2-4.
   }
 }
-
