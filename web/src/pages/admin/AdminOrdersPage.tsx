@@ -97,13 +97,13 @@ export function AdminOrdersPage() {
         <Paper variant="outlined" sx={{ p: 2 }}>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
             <FormControl size="small" sx={{ minWidth: 200 }}>
-              <InputLabel>Status</InputLabel>
+              <InputLabel>{t('common.status')}</InputLabel>
               <Select
-                label="Status"
+                label={t('common.status')}
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as OrderStatus | 'ALL')}
               >
-                <MenuItem value="ALL">All Statuses</MenuItem>
+                <MenuItem value="ALL">{t('admin.allStatuses')}</MenuItem>
                 {ALL_STATUSES.map((s) => (
                   <MenuItem key={s} value={s}>
                     {s}
@@ -113,13 +113,13 @@ export function AdminOrdersPage() {
             </FormControl>
 
             <FormControl size="small" sx={{ minWidth: 220 }}>
-              <InputLabel>Restaurant</InputLabel>
+              <InputLabel>{t('admin.restaurant')}</InputLabel>
               <Select
-                label="Restaurant"
+                label={t('admin.restaurant')}
                 value={restaurantFilter}
                 onChange={(e) => setRestaurantFilter(e.target.value)}
               >
-                <MenuItem value="ALL">All Restaurants</MenuItem>
+                <MenuItem value="ALL">{t('admin.allRestaurants')}</MenuItem>
                 {restaurants.map((r) => (
                   <MenuItem key={r.id} value={r.id ?? ''}>
                     {r.name}
@@ -136,19 +136,19 @@ export function AdminOrdersPage() {
           </Paper>
         ) : filtered.length === 0 ? (
           <EmptyState
-            title="No orders found"
-            description="Orders placed by clients will appear here in real time."
+            title={t('admin.noOrders')}
+            description={t('admin.noOrdersDesc')}
           />
         ) : (
           <TableContainer component={Paper} variant="outlined">
             <Table>
               <TableHead>
                 <TableRow>
-                  <TableCell>Order ID</TableCell>
-                  <TableCell>Restaurant</TableCell>
-                  <TableCell>Status</TableCell>
-                  <TableCell>Total</TableCell>
-                  <TableCell>Created At</TableCell>
+                  <TableCell>{t('admin.orderId')}</TableCell>
+                  <TableCell>{t('admin.restaurant')}</TableCell>
+                  <TableCell>{t('common.status')}</TableCell>
+                  <TableCell>{t('admin.total')}</TableCell>
+                  <TableCell>{t('admin.createdAt')}</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>

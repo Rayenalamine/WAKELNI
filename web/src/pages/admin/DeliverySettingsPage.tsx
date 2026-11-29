@@ -99,7 +99,7 @@ export function DeliverySettingsPage() {
           <Box component="form" onSubmit={handleSubmit} noValidate>
             <Stack spacing={2.5}>
               <TextField
-                label="Base Fee (TND)"
+                label={t('admin.baseFee')}
                 type="number"
                 slotProps={{ htmlInput: { step: '0.1', min: '0' } }}
                 required
@@ -108,7 +108,7 @@ export function DeliverySettingsPage() {
                 onChange={(e) => setBaseFee(e.target.value)}
               />
               <TextField
-                label="Price per km (TND)"
+                label={t('admin.pricePerKm')}
                 type="number"
                 slotProps={{ htmlInput: { step: '0.1', min: '0' } }}
                 required
@@ -116,7 +116,7 @@ export function DeliverySettingsPage() {
                 value={pricePerKm}
                 onChange={(e) => setPricePerKm(e.target.value)}
               />
-              <TextField label="Currency" value="TND" disabled fullWidth />
+              <TextField label={t('admin.currency')} value="TND" disabled fullWidth />
 
               <Alert severity="info">
                 A 5 km delivery costs{' '}
@@ -125,7 +125,7 @@ export function DeliverySettingsPage() {
               </Alert>
 
               <Button type="submit" variant="contained" disabled={saving}>
-                {saving ? 'Saving...' : 'Save Settings'}
+                {saving ? t('common.saving') : t('admin.saveSettings')}
               </Button>
             </Stack>
           </Box>

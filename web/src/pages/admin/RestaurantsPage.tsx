@@ -233,22 +233,22 @@ export function RestaurantsPage() {
         <Paper variant="outlined" sx={{ p: 2 }}>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
             <TextField
-              label="Search by name, address, or phone"
+              label={t('admin.searchRestaurants')}
               size="small"
               fullWidth
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
             <FormControl size="small" sx={{ minWidth: 160 }}>
-              <InputLabel>Status</InputLabel>
+              <InputLabel>{t('common.status')}</InputLabel>
               <Select
-                label="Status"
+                label={t('common.status')}
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as 'ALL' | 'ACTIVE' | 'INACTIVE')}
               >
-                <MenuItem value="ALL">All</MenuItem>
-                <MenuItem value="ACTIVE">Active</MenuItem>
-                <MenuItem value="INACTIVE">Inactive</MenuItem>
+                <MenuItem value="ALL">{t('common.all')}</MenuItem>
+                <MenuItem value="ACTIVE">{t('common.active')}</MenuItem>
+                <MenuItem value="INACTIVE">{t('common.inactive')}</MenuItem>
               </Select>
             </FormControl>
           </Stack>
@@ -260,11 +260,11 @@ export function RestaurantsPage() {
           </Paper>
         ) : filtered.length === 0 ? (
           <EmptyState
-            title="No restaurants found"
-            description="Create a restaurant or adjust your search filter."
+            title={t('admin.noRestaurants')}
+            description={t('admin.noRestaurantsDesc')}
             action={
               <Button variant="outlined" startIcon={<AddIcon />} onClick={openCreate}>
-                Add Restaurant
+                {t('admin.addRestaurant')}
               </Button>
             }
           />
@@ -273,12 +273,12 @@ export function RestaurantsPage() {
             <Table>
               <TableHead>
                 <TableRow>
-                  <TableCell>Name</TableCell>
-                  <TableCell>Address</TableCell>
-                  <TableCell>Phone</TableCell>
-                  <TableCell>Opening Hours</TableCell>
-                  <TableCell>Active</TableCell>
-                  <TableCell align="right">Actions</TableCell>
+                  <TableCell>{t('common.name')}</TableCell>
+                  <TableCell>{t('common.address')}</TableCell>
+                  <TableCell>{t('common.phone')}</TableCell>
+                  <TableCell>{t('common.openingHours')}</TableCell>
+                  <TableCell>{t('common.active')}</TableCell>
+                  <TableCell align="right">{t('common.actions')}</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -329,7 +329,7 @@ export function RestaurantsPage() {
 
       {/* Create / Edit Restaurant Dialog */}
       <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} fullWidth maxWidth="sm">
-        <DialogTitle>{editing ? 'Edit Restaurant' : 'Create Restaurant'}</DialogTitle>
+        <DialogTitle>{editing ? t('admin.editRestaurant') : t('admin.createRestaurant')}</DialogTitle>
         <Box component="form" onSubmit={handleSave} noValidate>
           <DialogContent>
             {formError && (
@@ -339,14 +339,14 @@ export function RestaurantsPage() {
             )}
             <Stack spacing={2}>
               <TextField
-                label="Name"
+                label={t('common.name')}
                 required
                 fullWidth
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
               />
               <TextField
-                label="Description"
+                label={t('common.description')}
                 fullWidth
                 multiline
                 rows={2}
@@ -354,20 +354,20 @@ export function RestaurantsPage() {
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
               />
               <TextField
-                label="Address"
+                label={t('common.address')}
                 fullWidth
                 value={form.address}
                 onChange={(e) => setForm({ ...form, address: e.target.value })}
               />
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                 <TextField
-                  label="Phone"
+                  label={t('common.phone')}
                   fullWidth
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
                 />
                 <TextField
-                  label="Opening Hours"
+                  label={t('common.openingHours')}
                   fullWidth
                   placeholder="e.g. 09:00 - 23:00"
                   value={form.openingHours}
@@ -375,7 +375,7 @@ export function RestaurantsPage() {
                 />
               </Stack>
               <TextField
-                label="Image URL (optional)"
+                label={t('common.imageUrl')}
                 fullWidth
                 placeholder="https://example.com/photo.jpg"
                 value={form.imageUrl}

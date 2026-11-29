@@ -76,19 +76,19 @@ export function CouriersPage() {
           </Paper>
         ) : couriers.length === 0 ? (
           <EmptyState
-            title="No couriers yet"
-            description="Couriers who register through the mobile app will appear here."
+            title={t('admin.noCouriers')}
+            description={t('admin.noCouriersDesc')}
           />
         ) : (
           <TableContainer component={Paper} variant="outlined">
             <Table>
               <TableHead>
                 <TableRow>
-                  <TableCell>Name</TableCell>
-                  <TableCell>Email</TableCell>
-                  <TableCell>Phone</TableCell>
-                  <TableCell>Account Status</TableCell>
-                  <TableCell align="right">Action</TableCell>
+                  <TableCell>{t('common.name')}</TableCell>
+                  <TableCell>{t('common.email')}</TableCell>
+                  <TableCell>{t('common.phone')}</TableCell>
+                  <TableCell>{t('common.status')}</TableCell>
+                  <TableCell align="right">{t('common.actions')}</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -101,7 +101,7 @@ export function CouriersPage() {
                       <TableCell>{c.phone || '—'}</TableCell>
                       <TableCell>
                         <Chip
-                          label={isSuspended ? 'Suspended' : 'Active'}
+                          label={isSuspended ? t('common.suspended') : t('common.active')}
                           color={isSuspended ? 'error' : 'success'}
                           size="small"
                         />
@@ -113,7 +113,7 @@ export function CouriersPage() {
                           color={isSuspended ? 'success' : 'error'}
                           onClick={() => setTarget(c)}
                         >
-                          {isSuspended ? 'Reactivate' : 'Suspend'}
+                          {isSuspended ? t('admin.reactivate') : t('admin.suspend')}
                         </Button>
                       </TableCell>
                     </TableRow>

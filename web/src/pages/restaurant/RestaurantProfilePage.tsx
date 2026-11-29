@@ -133,14 +133,14 @@ export function RestaurantProfilePage() {
               <Box component="form" onSubmit={handleSubmit} noValidate>
                 <Stack spacing={2}>
                   <TextField
-                    label="Phone"
+                    label={t('common.phone')}
                     required
                     fullWidth
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                   />
                   <TextField
-                    label="Opening Hours"
+                    label={t('common.openingHours')}
                     required
                     fullWidth
                     placeholder="e.g. 09:00 - 23:00"

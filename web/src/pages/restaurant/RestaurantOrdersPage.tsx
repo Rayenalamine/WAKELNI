@@ -90,12 +90,12 @@ export function RestaurantOrdersPage() {
     }
 
     return [
-      { key: 'new', title: 'New', items: placed },
-      { key: 'progress', title: 'In Progress', items: inProgress },
-      { key: 'ready', title: 'Ready', items: ready },
-      { key: 'history', title: 'History', items: history },
+      { key: 'new', title: t('restaurant.colNew'), items: placed },
+      { key: 'progress', title: t('restaurant.colInProgress'), items: inProgress },
+      { key: 'ready', title: t('restaurant.colReady'), items: ready },
+      { key: 'history', title: t('restaurant.colHistory'), items: history },
     ];
-  }, [orders]);
+  }, [orders, t]);
 
   const handleTransition = async (order: Order, nextStatus: OrderStatus) => {
     if (!order.id || !user?.uid) return;

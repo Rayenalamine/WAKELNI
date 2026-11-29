@@ -239,7 +239,7 @@ export function RestaurantMenuPage() {
 
         <Paper variant="outlined" sx={{ p: 2 }}>
           <TextField
-            label="Search menu by name, category, or description"
+            label={t('restaurant.searchMenu')}
             size="small"
             fullWidth
             value={search}
@@ -253,11 +253,11 @@ export function RestaurantMenuPage() {
           </Paper>
         ) : groupedByCategory.length === 0 ? (
           <EmptyState
-            title="No menu items yet"
-            description="Add your first dish or adjust your search."
+            title={t('restaurant.noMenuItems')}
+            description={t('restaurant.noMenuItemsDesc')}
             action={
               <Button variant="outlined" startIcon={<AddIcon />} onClick={openCreate}>
-                Add Menu Item
+                {t('restaurant.addMenuItem')}
               </Button>
             }
           />
