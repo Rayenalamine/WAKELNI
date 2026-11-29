@@ -1,0 +1,12 @@
+rules_version = '2';
+
+// Starter Firestore security rules for Wakelni.
+// Deny all reads and writes by default until role-based rules are added in Stage 1+.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+
