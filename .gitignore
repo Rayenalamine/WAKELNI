@@ -25,5 +25,18 @@ ui-debug.log
 .DS_Store
 Thumbs.db
 .vscode/
+.idea/
 *.log
+
+# Android
+local.properties
+*.jks
+*.keystore
+google-services.json
+android-client/.gradle/
+android-client/build/
+android-client/app/build/
+android-courier/.gradle/
+android-courier/build/
+android-courier/app/build/
 

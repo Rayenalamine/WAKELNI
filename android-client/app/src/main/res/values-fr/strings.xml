@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Wakelni</string>
+    <string name="brand_arabic">وكلني</string>
+    <string name="tagline">Livraison de repas à Djerba</string>
+
+    <string name="login_title">Connexion</string>
+    <string name="register_title">Créer un compte</string>
+    <string name="reset_password_title">Réinitialiser le mot de passe</string>
+    <string name="reset_password_desc">Saisissez votre e-mail pour recevoir un lien de réinitialisation.</string>
+
+    <string name="field_name">Nom complet</string>
+    <string name="field_email">E-mail</string>
+    <string name="field_phone">Téléphone</string>
+    <string name="field_password">Mot de passe</string>
+
+    <string name="btn_sign_in">Se connecter</string>
+    <string name="btn_sign_up">Créer le compte</string>
+    <string name="btn_forgot_password">Mot de passe oublié ?</string>
+    <string name="btn_send_reset">Envoyer le lien</string>
+    <string name="btn_cancel">Annuler</string>
+    <string name="btn_logout">Déconnexion</string>
+    <string name="btn_retry">Réessayer</string>
+    <string name="link_to_register">Nouveau sur Wakelni ? Créer un compte</string>
+    <string name="link_to_login">Déjà un compte ? Se connecter</string>
+
+    <string name="error_invalid_email">Veuillez saisir une adresse e-mail valide.</string>
+    <string name="error_invalid_password">Le mot de passe doit contenir au moins 6 caractères.</string>
+    <string name="error_required_name">Le nom complet est requis.</string>
+    <string name="error_required_phone">Le numéro de téléphone est requis.</string>
+    <string name="error_profile_missing">Profil introuvable. Contactez le support.</string>
+    <string name="error_role_not_client">Cette application est réservée aux clients Wakelni.</string>
+    <string name="error_firebase_not_configured">Firebase n\'est pas encore configuré. Ajoutez google-services.json dans android-client/app/.</string>
+    <string name="msg_reset_sent">E-mail de réinitialisation envoyé. Vérifiez votre boîte de réception.</string>
+
+    <string name="loading_message">Chargement...</string>
+    <string name="empty_message">Rien à afficher pour le moment.</string>
+    <string name="home_welcome">Bienvenue, %1$s</string>
+    <string name="home_phase_c1_ready">Compte client vérifié (rôle : CLIENT). Les restaurants et commandes arrivent en Phase C2.</string>
+
+    <string name="lang_en">English</string>
+    <string name="lang_fr">Français</string>
+    <string name="lang_ar">العربية</string>
+</resources>
+

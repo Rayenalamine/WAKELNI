@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Wakelni</string>
+    <string name="brand_arabic">وكلني</string>
+    <string name="tagline">توصيل الطعام في جربة</string>
+
+    <string name="login_title">تسجيل الدخول</string>
+    <string name="register_title">إنشاء حساب</string>
+    <string name="reset_password_title">إعادة تعيين كلمة المرور</string>
+    <string name="reset_password_desc">أدخل بريدك الإلكتروني وسنرسل لك رابط إعادة التعيين.</string>
+
+    <string name="field_name">الاسم الكامل</string>
+    <string name="field_email">البريد الإلكتروني</string>
+    <string name="field_phone">رقم الهاتف</string>
+    <string name="field_password">كلمة المرور</string>
+
+    <string name="btn_sign_in">تسجيل الدخول</string>
+    <string name="btn_sign_up">إنشاء حساب</string>
+    <string name="btn_forgot_password">هل نسيت كلمة المرور؟</string>
+    <string name="btn_send_reset">إرسال الرابط</string>
+    <string name="btn_cancel">إلغاء</string>
+    <string name="btn_logout">تسجيل الخروج</string>
+    <string name="btn_retry">إعادة المحاولة</string>
+    <string name="link_to_register">جديد في وكلني؟ أنشئ حساباً</string>
+    <string name="link_to_login">لديك حساب؟ سجل الدخول</string>
+
+    <string name="error_invalid_email">يرجى إدخال بريد إلكتروني صحيح.</string>
+    <string name="error_invalid_password">يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.</string>
+    <string name="error_required_name">الاسم الكامل مطلوب.</string>
+    <string name="error_required_phone">رقم الهاتف مطلوب.</string>
+    <string name="error_profile_missing">لم يتم العثور على الملف الشخصي. يرجى التواصل مع الدعم.</string>
+    <string name="error_role_not_client">هذا التطبيق مخصص لعملاء وكلني فقط.</string>
+    <string name="error_firebase_not_configured">لم يتم إعداد Firebase بعد. أضف google-services.json إلى android-client/app/.</string>
+    <string name="msg_reset_sent">تم إرسال رابط إعادة تعيين كلمة المرور.</string>
+
+    <string name="loading_message">جاري التحميل...</string>
+    <string name="empty_message">لا توجد بيانات للعرض حالياً.</string>
+    <string name="home_welcome">مرحباً، %1$s</string>
+    <string name="home_phase_c1_ready">تم التحقق من حساب العميل (CLIENT). ستتم إضافة المطاعم والطلبات في المرحلة C2.</string>
+
+    <string name="lang_en">English</string>
+    <string name="lang_fr">Français</string>
+    <string name="lang_ar">العربية</string>
+</resources>
+

@@ -82,3 +82,4 @@ Both Kotlin Android apps must share the existing Firebase project (`wakelni-c6fb
 ## 5. Final Recommendation
 
 **GO** — The Wakelni web platform, Firestore security rules, design tokens, and production Hosting deployment (`https://wakelni-c6fbd.web.app`) are verified, stable, and ready for Android (`android-client` and `android-courier`) development.
+
