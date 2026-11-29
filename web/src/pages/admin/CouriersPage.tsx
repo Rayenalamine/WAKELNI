@@ -1,0 +1,140 @@
+import { useEffect, useState } from 'react';
+import {
+  Alert,
+  Button,
+  Chip,
+  Paper,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Typography,
+} from '@mui/material';
+import { AppShell } from '../../components/AppShell';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { EmptyState } from '../../components/EmptyState';
+import { TableSkeleton } from '../../components/TableSkeleton';
+import { setUserSuspended, subscribeToCouriers } from '../../services/adminUserService';
+import type { UserProfile } from '../../types/models';
+
+/**
+ * FR-13: Courier list with suspend/reactivate action.
+ */
+export function CouriersPage() {
+  const [couriers, setCouriers] = useState<UserProfile[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [target, setTarget] = useState<UserProfile | null>(null);
+  const [updating, setUpdating] = useState(false);
+
+  useEffect(() => {
+    const unsubscribe = subscribeToCouriers(
+      (list) => {
+        setCouriers(list);
+        setLoading(false);
+      },
+      (err) => {
+        setError(err.message);
+        setLoading(false);
+      },
+    );
+    return () => unsubscribe();
+  }, []);
+
+  const handleConfirm = async () => {
+    if (!target?.id) return;
+    setUpdating(true);
+    try {
+      await setUserSuspended(target.id, !target.suspended);
+      setTarget(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update courier.');
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  return (
+    <AppShell title="Couriers">
+      <Stack spacing={3}>
+        <Typography variant="h5">Couriers</Typography>
+
+        {error && <Alert severity="error">{error}</Alert>}
+
+        {loading ? (
+          <Paper variant="outlined">
+            <TableSkeleton columns={5} />
+          </Paper>
+        ) : couriers.length === 0 ? (
+          <EmptyState
+            title="No couriers yet"
+            description="Couriers who register through the mobile app will appear here."
+          />
+        ) : (
+          <TableContainer component={Paper} variant="outlined">
+            <Table>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Name</TableCell>
+                  <TableCell>Email</TableCell>
+                  <TableCell>Phone</TableCell>
+                  <TableCell>Account Status</TableCell>
+                  <TableCell align="right">Action</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {couriers.map((c) => {
+                  const isSuspended = Boolean(c.suspended);
+                  return (
+                    <TableRow key={c.id}>
+                      <TableCell>{c.name}</TableCell>
+                      <TableCell>{c.email}</TableCell>
+                      <TableCell>{c.phone || '—'}</TableCell>
+                      <TableCell>
+                        <Chip
+                          label={isSuspended ? 'Suspended' : 'Active'}
+                          color={isSuspended ? 'error' : 'success'}
+                          size="small"
+                        />
+                      </TableCell>
+                      <TableCell align="right">
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          color={isSuspended ? 'success' : 'error'}
+                          onClick={() => setTarget(c)}
+                        >
+                          {isSuspended ? 'Reactivate' : 'Suspend'}
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        )}
+      </Stack>
+
+      <ConfirmDialog
+        open={Boolean(target)}
+        title={target?.suspended ? 'Reactivate Courier' : 'Suspend Courier'}
+        message={
+          target?.suspended
+            ? `Allow ${target.name} to accept deliveries again?`
+            : `Suspend ${target?.name}? They will be blocked from taking deliveries.`
+        }
+        confirmLabel={target?.suspended ? 'Reactivate' : 'Suspend'}
+        confirmColor={target?.suspended ? 'success' : 'error'}
+        loading={updating}
+        onConfirm={handleConfirm}
+        onCancel={() => setTarget(null)}
+      />
+    </AppShell>
+  );
+}
+

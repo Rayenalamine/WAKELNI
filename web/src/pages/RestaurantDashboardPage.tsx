@@ -22,3 +22,4 @@ export function RestaurantDashboardPage() {
     </AppShell>
   );
 }
+

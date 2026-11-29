@@ -7,25 +7,48 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Helper: reads the caller's role from their users/{uid} document.
+    // Helper: true when the caller has a profile document in users/{uid}.
+    function userExists() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    // Helper: returns the caller's user document data.
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    // Helper: reads the caller's role from users/{request.auth.uid}.role.
     function role() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+      return userDoc().role;
     }
 
     // Helper: true when the caller is a signed-in SUPER_ADMIN.
     function isSuperAdmin() {
+      return isSignedIn() && userExists() && role() == 'SUPER_ADMIN';
+    }
+
+    // Helper: true when the caller is a RESTAURANT_ADMIN linked to restaurantId.
+    function isRestaurantAdminOf(restaurantId) {
       return isSignedIn()
-        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        && role() == 'SUPER_ADMIN';
+        && userExists()
+        && role() == 'RESTAURANT_ADMIN'
+        && userDoc().restaurantId == restaurantId;
     }
 
     match /users/{userId} {
-      // Users can read their own profile; SUPER_ADMIN can read all profiles.
       allow read: if isSignedIn() && (request.auth.uid == userId || isSuperAdmin());
 
       // Self-registration: only own document, CLIENT or COURIER, no restaurantId, suspended == false.
-      // SUPER_ADMIN can create any user document (e.g., RESTAURANT_ADMIN).
-      allow create: if isSuperAdmin() || (
+      // SUPER_ADMIN can create any user, but RESTAURANT_ADMIN must point to an existing restaurant.
+      allow create: if (
+        isSuperAdmin() && (
+          request.resource.data.role != 'RESTAURANT_ADMIN'
+          || (
+            request.resource.data.restaurantId is string
+            && exists(/databases/$(database)/documents/restaurants/$(request.resource.data.restaurantId))
+          )
+        )
+      ) || (
         isSignedIn()
         && request.auth.uid == userId
         && request.resource.data.role in ['CLIENT', 'COURIER']
@@ -34,17 +57,48 @@ service cloud.firestore {
       );
 
       // Users can update their own profile except role, restaurantId, and suspended.
-      // SUPER_ADMIN can update any user document.
+      // SUPER_ADMIN can update any user (including suspending/reactivating couriers).
       allow update: if isSuperAdmin() || (
         isSignedIn()
         && request.auth.uid == userId
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'restaurantId', 'suspended'])
       );
 
-      // Only SUPER_ADMIN can delete user documents.
       allow delete: if isSuperAdmin();
     }
 
-    // All other collections are denied by default until Stages 2-4.
+    match /restaurants/{restaurantId} {
+      allow read: if isSignedIn() && (
+        resource.data.active == true
+        || isSuperAdmin()
+        || isRestaurantAdminOf(restaurantId)
+      );
+
+      allow create, delete: if isSuperAdmin();
+
+      allow update: if isSuperAdmin() || (
+        isRestaurantAdminOf(restaurantId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phone', 'openingHours'])
+      );
+    }
+
+    match /settings/{docId} {
+      allow read: if docId == 'delivery' && isSignedIn();
+
+      allow write: if docId == 'delivery'
+        && isSuperAdmin()
+        && request.resource.data.baseFee is number
+        && request.resource.data.baseFee >= 0
+        && request.resource.data.pricePerKm is number
+        && request.resource.data.pricePerKm >= 0
+        && request.resource.data.currency == 'TND';
+    }
+
+    match /orders/{orderId} {
+      allow read: if isSuperAdmin();
+      allow write: if false;
+    }
+
+    // All other collections are denied by default until Stages 3-4.
   }
 }

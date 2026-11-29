@@ -19,3 +19,4 @@ export async function getUserProfile(uid: string): Promise<UserProfile | null> {
     ...(snapshot.data() as Omit<UserProfile, 'id'>),
   };
 }
+

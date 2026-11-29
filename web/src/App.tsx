@@ -2,11 +2,15 @@ import { CssBaseline, ThemeProvider, createTheme } from '@mui/material';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { RequireAuth, RequireRole, getHomePathForRole } from './components/RouteGuards';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
-import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { RestaurantDashboardPage } from './pages/RestaurantDashboardPage';
 import { UnauthorizedPage } from './pages/UnauthorizedPage';
+import { AdminOrdersPage } from './pages/admin/AdminOrdersPage';
+import { AdminOverviewPage } from './pages/admin/AdminOverviewPage';
+import { CouriersPage } from './pages/admin/CouriersPage';
+import { DeliverySettingsPage } from './pages/admin/DeliverySettingsPage';
+import { RestaurantsPage } from './pages/admin/RestaurantsPage';
 
 const theme = createTheme({
   palette: {
@@ -40,11 +44,51 @@ export default function App() {
             <Route path="/login" element={<LoginPage />} />
 
             <Route
-              path="/admin/*"
+              path="/admin"
               element={
                 <RequireAuth>
                   <RequireRole allowedRoles={['SUPER_ADMIN']}>
-                    <AdminDashboardPage />
+                    <AdminOverviewPage />
+                  </RequireRole>
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/admin/restaurants"
+              element={
+                <RequireAuth>
+                  <RequireRole allowedRoles={['SUPER_ADMIN']}>
+                    <RestaurantsPage />
+                  </RequireRole>
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/admin/settings"
+              element={
+                <RequireAuth>
+                  <RequireRole allowedRoles={['SUPER_ADMIN']}>
+                    <DeliverySettingsPage />
+                  </RequireRole>
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/admin/couriers"
+              element={
+                <RequireAuth>
+                  <RequireRole allowedRoles={['SUPER_ADMIN']}>
+                    <CouriersPage />
+                  </RequireRole>
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/admin/orders"
+              element={
+                <RequireAuth>
+                  <RequireRole allowedRoles={['SUPER_ADMIN']}>
+                    <AdminOrdersPage />
                   </RequireRole>
                 </RequireAuth>
               }

@@ -6,7 +6,7 @@ import { getFirestore } from 'firebase/firestore';
  * Firebase configuration loaded from Vite environment variables (web/.env).
  * Vite only exposes variables prefixed with VITE_ to the browser bundle.
  */
-const firebaseConfig = {
+export const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
