@@ -41,5 +41,21 @@
     <string name="lang_en">English</string>
     <string name="lang_fr">Français</string>
     <string name="lang_ar">العربية</string>
+
+    <string name="restaurants_title">Restaurants</string>
+    <string name="search_restaurants_hint">Search restaurants...</string>
+    <string name="no_restaurants_found">No active restaurants available.</string>
+    <string name="menu_empty">No menu items available yet.</string>
+    <string name="item_unavailable">Unavailable</string>
+    <string name="btn_add_to_cart">Add</string>
+    <string name="cart_title">Your Cart</string>
+    <string name="cart_empty">Your cart is empty.</string>
+    <string name="cart_subtotal">Subtotal</string>
+    <string name="cart_clear">Clear Cart</string>
+    <string name="cart_checkout_c3">Checkout (Phase C3)</string>
+    <string name="cart_switch_title">Start a new cart?</string>
+    <string name="cart_switch_message">Your cart contains items from %1$s. Clear it and add items from %2$s?</string>
+    <string name="btn_replace_cart">Replace Cart</string>
+    <string name="cart_items_count">%1$d item(s)</string>
 </resources>
 

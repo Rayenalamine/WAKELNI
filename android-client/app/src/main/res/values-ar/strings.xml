@@ -41,5 +41,21 @@
     <string name="lang_en">English</string>
     <string name="lang_fr">Français</string>
     <string name="lang_ar">العربية</string>
+
+    <string name="restaurants_title">المطاعم</string>
+    <string name="search_restaurants_hint">ابحث عن مطعم...</string>
+    <string name="no_restaurants_found">لا توجد مطاعم نشطة حالياً.</string>
+    <string name="menu_empty">لا توجد أصناف متاحة حالياً.</string>
+    <string name="item_unavailable">غير متاح</string>
+    <string name="btn_add_to_cart">إضافة</string>
+    <string name="cart_title">سلة التسوق</string>
+    <string name="cart_empty">سلة التسوق فارغة.</string>
+    <string name="cart_subtotal">المجموع الفرعي</string>
+    <string name="cart_clear">إفراغ السلة</string>
+    <string name="cart_checkout_c3">إتمام الطلب (المرحلة C3)</string>
+    <string name="cart_switch_title">بدء سلة جديدة؟</string>
+    <string name="cart_switch_message">تحتوي سلتك على أصناف من %1$s. هل تريد إفراغها والإضافة من %2$s؟</string>
+    <string name="btn_replace_cart">استبدال السلة</string>
+    <string name="cart_items_count">%1$d صنف</string>
 </resources>
 

@@ -41,5 +41,21 @@
     <string name="lang_en">English</string>
     <string name="lang_fr">Français</string>
     <string name="lang_ar">العربية</string>
+
+    <string name="restaurants_title">Restaurants</string>
+    <string name="search_restaurants_hint">Rechercher un restaurant...</string>
+    <string name="no_restaurants_found">Aucun restaurant actif disponible.</string>
+    <string name="menu_empty">Aucun plat disponible pour le moment.</string>
+    <string name="item_unavailable">Indisponible</string>
+    <string name="btn_add_to_cart">Ajouter</string>
+    <string name="cart_title">Votre Panier</string>
+    <string name="cart_empty">Votre panier est vide.</string>
+    <string name="cart_subtotal">Sous-total</string>
+    <string name="cart_clear">Vider le panier</string>
+    <string name="cart_checkout_c3">Commander (Phase C3)</string>
+    <string name="cart_switch_title">Nouveau panier ?</string>
+    <string name="cart_switch_message">Votre panier contient des articles de %1$s. Le vider pour ajouter depuis %2$s ?</string>
+    <string name="btn_replace_cart">Remplacer</string>
+    <string name="cart_items_count">%1$d article(s)</string>
 </resources>
 
