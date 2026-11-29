@@ -1,3 +1,5 @@
+import createCache from '@emotion/cache';
+import { CacheProvider } from '@emotion/react';
 import { CssBaseline, ThemeProvider } from '@mui/material';
 import {
   createContext,
@@ -8,10 +10,18 @@ import {
   type ReactNode,
 } from 'react';
 import { useTranslation } from 'react-i18next';
+import { prefixer } from 'stylis';
+import rtlPlugin from 'stylis-plugin-rtl';
 import { isRtlLanguage } from '../i18n';
 import { createWakelniTheme, type ThemeMode } from '../theme/theme';
 
 const STORAGE_KEY = 'wakelni-theme-mode';
+
+const ltrCache = createCache({ key: 'muiltr' });
+const rtlCache = createCache({
+  key: 'muirtl',
+  stylisPlugins: [prefixer, rtlPlugin],
+});
 
 interface ThemeModeContextValue {
   mode: ThemeMode;
@@ -34,7 +44,7 @@ function getInitialMode(): ThemeMode {
 
 /**
  * Manages light/dark theme mode (system default + localStorage override)
- * and provides the generated MUI theme with LTR/RTL direction from design/tokens.json.
+ * and provides the generated MUI theme + Emotion LTR/RTL cache.
  */
 export function ThemeModeProvider({ children }: { children: ReactNode }) {
   const [mode, setModeState] = useState<ThemeMode>(getInitialMode);
@@ -65,10 +75,12 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
 
   return (
     <ThemeModeContext.Provider value={{ mode, toggleMode, setMode }}>
-      <ThemeProvider theme={theme}>
-        <CssBaseline />
-        {children}
-      </ThemeProvider>
+      <CacheProvider value={direction === 'rtl' ? rtlCache : ltrCache}>
+        <ThemeProvider theme={theme}>
+          <CssBaseline />
+          {children}
+        </ThemeProvider>
+      </CacheProvider>
     </ThemeModeContext.Provider>
   );
 }

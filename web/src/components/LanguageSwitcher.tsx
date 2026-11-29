@@ -41,3 +41,4 @@ export function LanguageSwitcher() {
     </FormControl>
   );
 }
+

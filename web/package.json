@@ -17,6 +17,7 @@
     "test:i18n": "node --test scripts/i18n.test.mjs"
   },
   "dependencies": {
+    "@emotion/cache": "^11.14.0",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@mui/icons-material": "^9.6.0",
@@ -26,7 +27,9 @@
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-i18next": "^18.0.3",
-    "react-router-dom": "^7.18.7"
+    "react-router-dom": "^7.18.7",
+    "stylis": "^4.4.0",
+    "stylis-plugin-rtl": "^2.1.1"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.2",
