@@ -24,6 +24,7 @@ import AddIcon from '@mui/icons-material/Add';
 import DeleteIcon from '@mui/icons-material/Delete';
 import EditIcon from '@mui/icons-material/Edit';
 import FastfoodIcon from '@mui/icons-material/Fastfood';
+import { useTranslation } from 'react-i18next';
 import { AppShell } from '../../components/AppShell';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { EmptyState } from '../../components/EmptyState';
@@ -73,6 +74,7 @@ function isValidHttpsUrl(value: string): boolean {
  * availability toggle, optional imageUrl, and ConfirmDialog delete.
  */
 export function RestaurantMenuPage() {
+  const { t } = useTranslation();
   const { profile } = useAuth();
   const restaurantId = profile?.restaurantId;
 
@@ -224,11 +226,11 @@ export function RestaurantMenuPage() {
     <AppShell title="Menu Management">
       <Stack spacing={3}>
         <PageHeader
-          title="Menu"
-          subtitle="Create, edit, toggle availability, or remove menu items. Past orders keep price snapshots."
+          title={t('restaurant.menuTitle')}
+          subtitle={t('restaurant.menuSubtitle')}
           action={
             <Button variant="contained" startIcon={<AddIcon />} onClick={openCreate}>
-              Add Menu Item
+              {t('restaurant.addMenuItem')}
             </Button>
           }
         />

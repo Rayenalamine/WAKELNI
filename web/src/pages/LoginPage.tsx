@@ -21,8 +21,10 @@ import DarkModeIcon from '@mui/icons-material/DarkMode';
 import LightModeIcon from '@mui/icons-material/LightMode';
 import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from '@mui/icons-material/VisibilityOff';
+import { useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router-dom';
 import { BrandLogo } from '../components/BrandLogo';
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { getHomePathForRole } from '../components/RouteGuards';
 import { useAuth } from '../contexts/AuthContext';
 import { useThemeMode } from '../contexts/ThemeModeContext';
@@ -31,9 +33,10 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * Polished single login page for SUPER_ADMIN and RESTAURANT_ADMIN.
- * Desktop: split hero + sign-in card. Mobile: single column.
+ * Supports EN / FR / AR (RTL), light / dark themes, and password reset (FR-05).
  */
 export function LoginPage() {
+  const { t } = useTranslation();
   const { user, role, loading, authError, clearAuthError, signIn, resetPassword } = useAuth();
   const { mode, toggleMode } = useThemeMode();
 
@@ -59,12 +62,12 @@ export function LoginPage() {
     clearAuthError();
 
     if (!email.trim() || !EMAIL_REGEX.test(email.trim())) {
-      setFormError('Please enter a valid email address.');
+      setFormError(t('login.invalidEmail'));
       return;
     }
 
     if (!password) {
-      setFormError('Please enter your password.');
+      setFormError(t('login.enterPassword'));
       return;
     }
 
@@ -90,14 +93,14 @@ export function LoginPage() {
     setResetError(null);
 
     if (!resetEmail.trim() || !EMAIL_REGEX.test(resetEmail.trim())) {
-      setResetError('Please enter a valid email address.');
+      setResetError(t('login.invalidEmail'));
       return;
     }
 
     setResetSending(true);
     try {
       await resetPassword(resetEmail);
-      setResetMessage('Password reset email sent. Please check your inbox.');
+      setResetMessage(t('login.resetSent'));
     } catch (err) {
       setResetError(err instanceof Error ? err.message : 'Could not send reset email.');
     } finally {
@@ -133,14 +136,14 @@ export function LoginPage() {
         </Typography>
         <Box sx={{ maxWidth: 440 }}>
           <Typography variant="h1" gutterBottom>
-            Djerba&apos;s local food delivery platform.
+            {t('login.heroTitle')}
           </Typography>
           <Typography variant="body1" sx={{ opacity: 0.92 }}>
-            Manage restaurants, live orders, menus, and delivery operations across the island from one unified portal.
+            {t('login.heroSubtitle')}
           </Typography>
         </Box>
         <Typography variant="caption" sx={{ opacity: 0.85 }}>
-          Djerba, Tunisia • Web Operations Portal
+          {t('login.heroFooter')}
         </Typography>
       </Box>
 
@@ -155,20 +158,25 @@ export function LoginPage() {
           position: 'relative',
         }}
       >
-        <Box sx={{ position: 'absolute', top: 16, insetInlineEnd: 16 }}>
-          <Tooltip title={mode === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}>
+        <Stack
+          direction="row"
+          spacing={1}
+          sx={{ position: 'absolute', top: 16, insetInlineEnd: 16, alignItems: 'center' }}
+        >
+          <LanguageSwitcher />
+          <Tooltip title={mode === 'light' ? t('common.switchToDark') : t('common.switchToLight')}>
             <IconButton aria-label="Toggle theme" onClick={toggleMode}>
               {mode === 'light' ? <DarkModeIcon /> : <LightModeIcon />}
             </IconButton>
           </Tooltip>
-        </Box>
+        </Stack>
 
         <Card sx={{ width: '100%', maxWidth: 420 }}>
           <CardContent sx={{ p: { xs: 3, sm: 4 } }}>
             <Stack spacing={1} sx={{ alignItems: 'center', mb: 3 }}>
               <BrandLogo />
               <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                Admin & Restaurant Portal — Sign In
+                {t('login.subtitle')}
               </Typography>
             </Stack>
 
@@ -180,7 +188,7 @@ export function LoginPage() {
 
             <Box component="form" onSubmit={handleSubmit} noValidate>
               <TextField
-                label="Email"
+                label={t('login.email')}
                 type="email"
                 fullWidth
                 required
@@ -191,7 +199,7 @@ export function LoginPage() {
               />
 
               <TextField
-                label="Password"
+                label={t('login.password')}
                 type={showPassword ? 'text' : 'password'}
                 fullWidth
                 required
@@ -218,7 +226,7 @@ export function LoginPage() {
 
               <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 1, mb: 2 }}>
                 <Link component="button" type="button" variant="body2" onClick={handleOpenReset}>
-                  Forgot password?
+                  {t('login.forgotPassword')}
                 </Link>
               </Box>
 
@@ -229,7 +237,7 @@ export function LoginPage() {
                 size="large"
                 disabled={submitting || loading}
               >
-                {submitting ? 'Signing in...' : 'Sign In'}
+                {submitting ? t('login.signingIn') : t('login.signIn')}
               </Button>
             </Box>
           </CardContent>
@@ -237,10 +245,10 @@ export function LoginPage() {
       </Box>
 
       <Dialog open={resetOpen} onClose={() => setResetOpen(false)} fullWidth maxWidth="xs">
-        <DialogTitle>Reset Password</DialogTitle>
+        <DialogTitle>{t('login.resetTitle')}</DialogTitle>
         <DialogContent>
           <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
-            Enter your account email and we will send you a password reset link.
+            {t('login.resetDescription')}
           </Typography>
           {resetError && (
             <Alert severity="error" sx={{ mb: 2 }}>
@@ -253,7 +261,7 @@ export function LoginPage() {
             </Alert>
           )}
           <TextField
-            label="Email"
+            label={t('login.email')}
             type="email"
             fullWidth
             autoFocus
@@ -262,9 +270,9 @@ export function LoginPage() {
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setResetOpen(false)}>Close</Button>
+          <Button onClick={() => setResetOpen(false)}>{t('common.close')}</Button>
           <Button variant="contained" onClick={handleSendReset} disabled={resetSending}>
-            {resetSending ? 'Sending...' : 'Send Reset Link'}
+            {resetSending ? t('login.sending') : t('login.sendResetLink')}
           </Button>
         </DialogActions>
       </Dialog>

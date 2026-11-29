@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Box, Stack } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import StoreIcon from '@mui/icons-material/Store';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import DeliveryDiningIcon from '@mui/icons-material/DeliveryDining';
@@ -17,6 +18,7 @@ import type { Order, Restaurant, UserProfile } from '../../types/models';
  * Super Admin overview page (/admin) showing real-time platform KPIs.
  */
 export function AdminOverviewPage() {
+  const { t } = useTranslation();
   const { profile } = useAuth();
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [couriers, setCouriers] = useState<UserProfile[]>([]);
@@ -53,8 +55,8 @@ export function AdminOverviewPage() {
     <AppShell title="Company Admin">
       <Stack spacing={3}>
         <PageHeader
-          title={`Welcome, ${profile?.name ?? 'Super Admin'}`}
-          subtitle="Manage Djerba restaurants, restaurant admin accounts, delivery fees, couriers, and live orders."
+          title={t('admin.welcome', { name: profile?.name ?? 'Super Admin' })}
+          subtitle={t('admin.overviewSubtitle')}
         />
 
         {error && <Alert severity="error">{error}</Alert>}
@@ -67,22 +69,22 @@ export function AdminOverviewPage() {
           }}
         >
           <StatCard
-            label="Total Restaurants"
+            label={t('admin.totalRestaurants')}
             value={restaurants.length}
             icon={<StoreIcon color="primary" />}
           />
           <StatCard
-            label="Active Restaurants"
+            label={t('admin.activeRestaurants')}
             value={activeRestaurants}
             icon={<CheckCircleIcon color="success" />}
           />
           <StatCard
-            label="Couriers"
+            label={t('admin.couriers')}
             value={couriers.length}
             icon={<DeliveryDiningIcon color="secondary" />}
           />
           <StatCard
-            label="Orders Today"
+            label={t('admin.ordersToday')}
             value={ordersToday}
             icon={<ReceiptLongIcon color="info" />}
           />

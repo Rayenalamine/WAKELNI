@@ -7,6 +7,8 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { useTranslation } from 'react-i18next';
+import { isRtlLanguage } from '../i18n';
 import { createWakelniTheme, type ThemeMode } from '../theme/theme';
 
 const STORAGE_KEY = 'wakelni-theme-mode';
@@ -32,10 +34,11 @@ function getInitialMode(): ThemeMode {
 
 /**
  * Manages light/dark theme mode (system default + localStorage override)
- * and provides the generated MUI theme from design/tokens.json.
+ * and provides the generated MUI theme with LTR/RTL direction from design/tokens.json.
  */
 export function ThemeModeProvider({ children }: { children: ReactNode }) {
   const [mode, setModeState] = useState<ThemeMode>(getInitialMode);
+  const { i18n } = useTranslation();
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)');
@@ -57,7 +60,8 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
     setMode(mode === 'light' ? 'dark' : 'light');
   };
 
-  const theme = useMemo(() => createWakelniTheme(mode), [mode]);
+  const direction = isRtlLanguage(i18n.language) ? 'rtl' : 'ltr';
+  const theme = useMemo(() => createWakelniTheme(mode, direction), [mode, direction]);
 
   return (
     <ThemeModeContext.Provider value={{ mode, toggleMode, setMode }}>
@@ -79,4 +83,3 @@ export function useThemeMode(): ThemeModeContextValue {
   }
   return ctx;
 }
-

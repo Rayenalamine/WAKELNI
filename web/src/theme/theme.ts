@@ -16,13 +16,14 @@ export function getOrderStatusToken(mode: ThemeMode, status: OrderStatus) {
 /**
  * Generates the MUI Theme from design/tokens.json (single source of truth).
  */
-export function createWakelniTheme(mode: ThemeMode): Theme {
+export function createWakelniTheme(mode: ThemeMode, direction: 'ltr' | 'rtl' = 'ltr'): Theme {
   const c = tokens.colors[mode];
   const elev = tokens.elevation[mode];
   const t = tokens.typography;
   const r = tokens.radius;
 
   return createTheme({
+    direction,
     palette: {
       mode,
       primary: {

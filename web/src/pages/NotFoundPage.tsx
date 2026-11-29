@@ -1,4 +1,5 @@
 import { Box, Button, Card, CardContent, Container, Stack, Typography } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import { Link as RouterLink } from 'react-router-dom';
 import { BrandLogo } from '../components/BrandLogo';
 
@@ -6,6 +7,8 @@ import { BrandLogo } from '../components/BrandLogo';
  * 404 Not Found page for unknown routes.
  */
 export function NotFoundPage() {
+  const { t } = useTranslation();
+
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', display: 'flex', alignItems: 'center' }}>
       <Container maxWidth="sm">
@@ -13,12 +16,12 @@ export function NotFoundPage() {
           <CardContent sx={{ p: 4, textAlign: 'center' }}>
             <Stack spacing={2} sx={{ alignItems: 'center' }}>
               <BrandLogo />
-              <Typography variant="h1">404 — Page Not Found</Typography>
+              <Typography variant="h1">{t('errors.notFoundTitle')}</Typography>
               <Typography variant="body1" sx={{ color: 'text.secondary' }}>
-                The page you are looking for does not exist.
+                {t('errors.notFoundDesc')}
               </Typography>
               <Button component={RouterLink} to="/" variant="contained">
-                Back to Home
+                {t('errors.backToHome')}
               </Button>
             </Stack>
           </CardContent>

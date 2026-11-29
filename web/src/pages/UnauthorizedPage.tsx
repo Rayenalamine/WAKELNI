@@ -1,4 +1,5 @@
 import { Box, Button, Card, CardContent, Container, Stack, Typography } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import { Link as RouterLink } from 'react-router-dom';
 import { BrandLogo } from '../components/BrandLogo';
 import { getHomePathForRole } from '../components/RouteGuards';
@@ -8,6 +9,7 @@ import { useAuth } from '../contexts/AuthContext';
  * 403 Unauthorized page shown when a signed-in user visits a route outside their role.
  */
 export function UnauthorizedPage() {
+  const { t } = useTranslation();
   const { role } = useAuth();
 
   return (
@@ -18,13 +20,13 @@ export function UnauthorizedPage() {
             <Stack spacing={2} sx={{ alignItems: 'center' }}>
               <BrandLogo />
               <Typography variant="h1" sx={{ color: 'error.main' }}>
-                403 — Unauthorized
+                {t('errors.unauthorizedTitle')}
               </Typography>
               <Typography variant="body1" sx={{ color: 'text.secondary' }}>
-                You do not have permission to access this area.
+                {t('errors.unauthorizedDesc')}
               </Typography>
               <Button component={RouterLink} to={getHomePathForRole(role)} variant="contained">
-                Go to My Dashboard
+                {t('errors.goToDashboard')}
               </Button>
             </Stack>
           </CardContent>

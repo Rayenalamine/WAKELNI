@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Alert,
   Box,
@@ -27,6 +28,7 @@ import type { Order, OrderStatus } from '../../types/models';
  * History (PICKED_UP, DELIVERED, REJECTED, CANCELLED).
  */
 export function RestaurantOrdersPage() {
+  const { t } = useTranslation();
   const { user, profile } = useAuth();
   const restaurantId = profile?.restaurantId;
 
@@ -118,13 +120,13 @@ export function RestaurantOrdersPage() {
     <AppShell title="Live Orders">
       <Stack spacing={3}>
         <PageHeader
-          title="Orders Board"
-          subtitle="Live incoming orders for your restaurant. Updates appear automatically without refreshing."
+          title={t('restaurant.ordersTitle')}
+          subtitle={t('restaurant.ordersSubtitle')}
         />
 
         {newOrderAlert && (
           <Alert severity="warning" onClose={() => setNewOrderAlert(false)}>
-            A new order has arrived! Check the New column.
+            {t('restaurant.newOrderAlert')}
           </Alert>
         )}
 
@@ -216,7 +218,7 @@ export function RestaurantOrdersPage() {
                                   disabled={isBusy}
                                   onClick={() => handleTransition(o, 'ACCEPTED')}
                                 >
-                                  Accept
+                                  {t('restaurant.accept')}
                                 </Button>
                                 <Button
                                   variant="outlined"
@@ -226,7 +228,7 @@ export function RestaurantOrdersPage() {
                                   disabled={isBusy}
                                   onClick={() => setRejectTarget(o)}
                                 >
-                                  Reject
+                                  {t('restaurant.reject')}
                                 </Button>
                               </Stack>
                             )}
@@ -240,7 +242,7 @@ export function RestaurantOrdersPage() {
                                 disabled={isBusy}
                                 onClick={() => handleTransition(o, 'PREPARING')}
                               >
-                                Mark Preparing
+                                {t('restaurant.markPreparing')}
                               </Button>
                             )}
 
@@ -254,7 +256,7 @@ export function RestaurantOrdersPage() {
                                 disabled={isBusy}
                                 onClick={() => handleTransition(o, 'READY')}
                               >
-                                Mark Ready
+                                {t('restaurant.markReady')}
                               </Button>
                             )}
                           </CardContent>

@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Alert,
   Box,
@@ -22,6 +23,7 @@ import type { Restaurant } from '../../types/models';
  * Restaurant admin can edit ONLY phone and openingHours; all other fields are read-only.
  */
 export function RestaurantProfilePage() {
+  const { t } = useTranslation();
   const { profile } = useAuth();
   const restaurantId = profile?.restaurantId;
 
@@ -89,8 +91,8 @@ export function RestaurantProfilePage() {
     <AppShell title="Restaurant Profile">
       <Stack spacing={3}>
         <PageHeader
-          title="Restaurant Profile"
-          subtitle="You can update your phone number and opening hours. Contact Super Admin for other changes."
+          title={t('restaurant.profileTitle')}
+          subtitle={t('restaurant.profileSubtitle')}
         />
 
         {error && <Alert severity="error">{error}</Alert>}
@@ -146,7 +148,7 @@ export function RestaurantProfilePage() {
                     onChange={(e) => setOpeningHours(e.target.value)}
                   />
                   <Button type="submit" variant="contained" disabled={saving}>
-                    {saving ? 'Saving...' : 'Save Changes'}
+                    {saving ? t('common.saving') : t('restaurant.saveChanges')}
                   </Button>
                 </Stack>
               </Box>

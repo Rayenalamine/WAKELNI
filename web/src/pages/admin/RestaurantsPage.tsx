@@ -29,6 +29,7 @@ import {
 import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
 import ManageAccountsIcon from '@mui/icons-material/ManageAccounts';
+import { useTranslation } from 'react-i18next';
 import { AppShell } from '../../components/AppShell';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { EmptyState } from '../../components/EmptyState';
@@ -78,6 +79,7 @@ function isValidHttpsUrl(value: string): boolean {
  * FR-10 & FR-11: Company restaurant management and restaurant admin provisioning.
  */
 export function RestaurantsPage() {
+  const { t } = useTranslation();
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -217,11 +219,11 @@ export function RestaurantsPage() {
     <AppShell title="Restaurants">
       <Stack spacing={3}>
         <PageHeader
-          title="Restaurants"
-          subtitle="Create, edit, activate/deactivate restaurants and assign restaurant admins."
+          title={t('admin.restaurantsTitle')}
+          subtitle={t('admin.restaurantsSubtitle')}
           action={
             <Button variant="contained" startIcon={<AddIcon />} onClick={openCreate}>
-              Add Restaurant
+              {t('admin.addRestaurant')}
             </Button>
           }
         />

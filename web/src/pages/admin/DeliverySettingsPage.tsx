@@ -8,6 +8,7 @@ import {
   Stack,
   TextField,
 } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import { AppShell } from '../../components/AppShell';
 import { PageHeader } from '../../components/PageHeader';
 import { PriceText } from '../../components/PriceText';
@@ -21,6 +22,7 @@ import {
  * FR-12: Delivery fee configuration (settings/delivery) with live 5 km preview.
  */
 export function DeliverySettingsPage() {
+  const { t } = useTranslation();
   const [baseFee, setBaseFee] = useState('2.0');
   const [pricePerKm, setPricePerKm] = useState('0.5');
   const [loading, setLoading] = useState(true);
@@ -71,8 +73,8 @@ export function DeliverySettingsPage() {
     <AppShell title="Delivery Fee Settings">
       <Stack spacing={3}>
         <PageHeader
-          title="Delivery Fee Settings"
-          subtitle="Configure base delivery fee and per-kilometer rate in Tunisian Dinars (TND)."
+          title={t('admin.deliverySettingsTitle')}
+          subtitle={t('admin.deliverySettingsSubtitle')}
         />
         <Paper variant="outlined" sx={{ p: 3, maxWidth: 520 }}>
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Alert,
   Button,
@@ -24,6 +25,7 @@ import type { UserProfile } from '../../types/models';
  * FR-13: Courier list with suspend/reactivate action.
  */
 export function CouriersPage() {
+  const { t } = useTranslation();
   const [couriers, setCouriers] = useState<UserProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -62,8 +64,8 @@ export function CouriersPage() {
     <AppShell title="Couriers">
       <Stack spacing={3}>
         <PageHeader
-          title="Couriers"
-          subtitle="View registered couriers and suspend or reactivate their accounts."
+          title={t('admin.couriersTitle')}
+          subtitle={t('admin.couriersSubtitle')}
         />
 
         {error && <Alert severity="error">{error}</Alert>}

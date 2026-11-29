@@ -28,9 +28,11 @@ import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
 import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
 import StorefrontIcon from '@mui/icons-material/Storefront';
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../contexts/AuthContext';
 import { useThemeMode } from '../contexts/ThemeModeContext';
 import { BrandLogo } from './BrandLogo';
+import { LanguageSwitcher } from './LanguageSwitcher';
 
 const DRAWER_WIDTH = 248;
 
@@ -40,18 +42,18 @@ interface AppShellProps {
 }
 
 const ADMIN_NAV_ITEMS = [
-  { label: 'Overview', path: '/admin', icon: <DashboardIcon /> },
-  { label: 'Restaurants', path: '/admin/restaurants', icon: <StorefrontIcon /> },
-  { label: 'Delivery Fee', path: '/admin/settings', icon: <LocalShippingIcon /> },
-  { label: 'Couriers', path: '/admin/couriers', icon: <DeliveryDiningIcon /> },
-  { label: 'Orders', path: '/admin/orders', icon: <ReceiptLongIcon /> },
+  { labelKey: 'nav.overview', path: '/admin', icon: <DashboardIcon /> },
+  { labelKey: 'nav.restaurants', path: '/admin/restaurants', icon: <StorefrontIcon /> },
+  { labelKey: 'nav.deliveryFee', path: '/admin/settings', icon: <LocalShippingIcon /> },
+  { labelKey: 'nav.couriers', path: '/admin/couriers', icon: <DeliveryDiningIcon /> },
+  { labelKey: 'nav.orders', path: '/admin/orders', icon: <ReceiptLongIcon /> },
 ];
 
 const RESTAURANT_NAV_ITEMS = [
-  { label: 'Dashboard', path: '/restaurant', icon: <DashboardIcon /> },
-  { label: 'Menu', path: '/restaurant/menu', icon: <RestaurantMenuIcon /> },
-  { label: 'Orders', path: '/restaurant/orders', icon: <ReceiptLongIcon /> },
-  { label: 'Profile', path: '/restaurant/profile', icon: <StorefrontIcon /> },
+  { labelKey: 'nav.dashboard', path: '/restaurant', icon: <DashboardIcon /> },
+  { labelKey: 'nav.menu', path: '/restaurant/menu', icon: <RestaurantMenuIcon /> },
+  { labelKey: 'nav.orders', path: '/restaurant/orders', icon: <ReceiptLongIcon /> },
+  { labelKey: 'nav.profile', path: '/restaurant/profile', icon: <StorefrontIcon /> },
 ];
 
 /**
@@ -59,6 +61,7 @@ const RESTAURANT_NAV_ITEMS = [
  * temporary drawer on mobile, top bar with theme toggle, and user menu.
  */
 export function AppShell({ title, children }: AppShellProps) {
+  const { t } = useTranslation();
   const { profile, role, signOut } = useAuth();
   const { mode, toggleMode } = useThemeMode();
   const navigate = useNavigate();
@@ -100,7 +103,7 @@ export function AppShell({ title, children }: AppShellProps) {
               <ListItemIcon sx={{ minWidth: 40, color: selected ? 'primary.main' : 'text.secondary' }}>
                 {item.icon}
               </ListItemIcon>
-              <ListItemText primary={item.label} />
+              <ListItemText primary={t(item.labelKey)} />
             </ListItemButton>
           );
         })}
@@ -154,7 +157,9 @@ export function AppShell({ title, children }: AppShellProps) {
               {title}
             </Typography>
 
-            <Tooltip title={mode === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}>
+            <LanguageSwitcher />
+
+            <Tooltip title={mode === 'light' ? t('common.switchToDark') : t('common.switchToLight')}>
               <IconButton aria-label="Toggle theme" onClick={toggleMode}>
                 {mode === 'light' ? <DarkModeIcon /> : <LightModeIcon />}
               </IconButton>
@@ -191,7 +196,7 @@ export function AppShell({ title, children }: AppShellProps) {
                   <Divider />
                   <MenuItem onClick={handleLogout} sx={{ minHeight: 44, gap: 1 }}>
                     <LogoutIcon fontSize="small" />
-                    Logout
+                    {t('common.logout')}
                   </MenuItem>
                 </Menu>
               </>

@@ -5,6 +5,7 @@ import HourglassTopIcon from '@mui/icons-material/HourglassTop';
 import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
 import TakeoutDiningIcon from '@mui/icons-material/TakeoutDining';
 import { Link as RouterLink } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { AppShell } from '../../components/AppShell';
 import { PageHeader } from '../../components/PageHeader';
 import { StatCard } from '../../components/StatCard';
@@ -17,6 +18,7 @@ import type { Order, Restaurant } from '../../types/models';
  * Restaurant Admin dashboard (/restaurant) showing live order KPIs.
  */
 export function RestaurantOverviewPage() {
+  const { t } = useTranslation();
   const { profile } = useAuth();
   const restaurantId = profile?.restaurantId;
 
@@ -60,15 +62,15 @@ export function RestaurantOverviewPage() {
     <AppShell title={restaurant?.name ?? 'Restaurant Portal'}>
       <Stack spacing={3}>
         <PageHeader
-          title={`Welcome, ${profile?.name ?? 'Restaurant Admin'}`}
+          title={t('restaurant.welcome', { name: profile?.name ?? 'Restaurant Admin' })}
           subtitle={
             restaurant
               ? `${restaurant.name} • ${restaurant.address}`
-              : 'Manage your menu, live orders, and opening hours.'
+              : t('restaurant.overviewSubtitle')
           }
           action={
             <Button component={RouterLink} to="/restaurant/orders" variant="contained">
-              Open Orders Board
+              {t('restaurant.openOrdersBoard')}
             </Button>
           }
         />
@@ -88,22 +90,22 @@ export function RestaurantOverviewPage() {
           }}
         >
           <StatCard
-            label="New Orders"
+            label={t('restaurant.newOrders')}
             value={counts.placed}
             icon={<NotificationsActiveIcon color="warning" />}
           />
           <StatCard
-            label="In Progress"
+            label={t('restaurant.inProgress')}
             value={counts.inProgress}
             icon={<HourglassTopIcon color="primary" />}
           />
           <StatCard
-            label="Ready for Pickup"
+            label={t('restaurant.readyForPickup')}
             value={counts.ready}
             icon={<TakeoutDiningIcon color="secondary" />}
           />
           <StatCard
-            label="Delivered Today"
+            label={t('restaurant.deliveredToday')}
             value={counts.deliveredToday}
             icon={<CheckCircleIcon color="success" />}
           />

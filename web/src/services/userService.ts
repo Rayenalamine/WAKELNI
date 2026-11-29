@@ -1,4 +1,4 @@
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import type { UserProfile } from '../types/models';
 
@@ -18,5 +18,12 @@ export async function getUserProfile(uid: string): Promise<UserProfile | null> {
     id: snapshot.id,
     ...(snapshot.data() as Omit<UserProfile, 'id'>),
   };
+}
+
+/**
+ * Persists the user's preferred UI language in users/{uid}.language.
+ */
+export async function updateUserLanguage(uid: string, language: string): Promise<void> {
+  await updateDoc(doc(db, 'users', uid), { language });
 }
 

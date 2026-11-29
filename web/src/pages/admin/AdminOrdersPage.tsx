@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Alert,
   FormControl,
@@ -39,6 +40,7 @@ const ALL_STATUSES: OrderStatus[] = [
  * FR-14: Read-only real-time order list for Super Admin with client-side filters.
  */
 export function AdminOrdersPage() {
+  const { t } = useTranslation();
   const [orders, setOrders] = useState<Order[]>([]);
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [loading, setLoading] = useState(true);
@@ -86,8 +88,8 @@ export function AdminOrdersPage() {
     <AppShell title="Orders">
       <Stack spacing={3}>
         <PageHeader
-          title="All Orders (Live)"
-          subtitle="Real-time view of the latest 200 orders across all restaurants."
+          title={t('admin.ordersTitle')}
+          subtitle={t('admin.ordersSubtitle')}
         />
 
         {error && <Alert severity="error">{error}</Alert>}
