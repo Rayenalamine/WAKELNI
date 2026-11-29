@@ -45,5 +45,5 @@ This checks that all `VITE_FIREBASE_*` variables are set, Email/Password Auth is
 
 ### Known Security Rules Limitation
 
-Cloud Firestore Security Rules do not support loops (`for`/`map`) over arrays. Therefore, `firestore.rules` verifies `total == subtotal + deliveryFee` and `items.size() > 0` on order creation, but **cannot** recompute `subtotal` by summing `priceSnapshot * quantity` across `items`.
+Cloud Firestore Security Rules do not support loops (`for`/`map`) over arrays. Therefore, `firestore.rules` verifies `total == subtotal + deliveryFee`, `items.size() > 0`, and append-only `statusHistory` integrity on order creation/updates, but **cannot** recompute `subtotal` by summing `priceSnapshot * quantity` across `items`. Before introducing any financially sensitive operations (such as online payments or automated payouts), `subtotal` and `total` must be validated by trusted server-side logic (e.g., Cloud Functions).
 

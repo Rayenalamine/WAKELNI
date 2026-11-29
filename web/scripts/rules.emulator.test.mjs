@@ -6,7 +6,7 @@ import {
   assertSucceeds,
   initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
+import { arrayUnion, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 
 const PROJECT_ID = 'wakelni-c6fbd';
 const RULES_PATH = path.resolve('..', 'firestore.rules');
@@ -48,7 +48,7 @@ function buildValidOrder(clientId, restaurantId, overrides = {}) {
     },
     paymentMethod: 'CASH',
     status: 'PLACED',
-    statusHistory: [{ status: 'PLACED', at: new Date().toISOString(), by: clientId }],
+    statusHistory: [{ status: 'PLACED', at: '2026-01-01T00:00:00.000Z', by: clientId }],
     ...overrides,
   };
 }
@@ -122,13 +122,14 @@ beforeEach(async () => {
   });
 });
 
-describe('Stage 2 & Stage 3 Firestore Rules', () => {
+describe('Stage 4 Complete Firestore Rules', () => {
   it('denies anonymous reads across all collections', async () => {
     const anonDb = testEnv.unauthenticatedContext().firestore();
     await assertFails(getDoc(doc(anonDb, 'users', 'client1')));
     await assertFails(getDoc(doc(anonDb, 'restaurants', 'rest1')));
     await assertFails(getDoc(doc(anonDb, 'settings', 'delivery')));
     await assertFails(getDoc(doc(anonDb, 'orders', 'order1')));
+    await assertFails(getDoc(doc(anonDb, 'orderTracking', 'order1')));
   });
 
   it('enforces addresses owner-only read/write with location validation', async () => {
@@ -176,7 +177,7 @@ describe('Stage 2 & Stage 3 Firestore Rules', () => {
     );
   });
 
-  it('runs complete order lifecycle PLACED -> ACCEPTED -> PREPARING -> READY -> taken -> PICKED_UP -> DELIVERED with orderTracking', async () => {
+  it('runs complete order lifecycle PLACED -> ACCEPTED -> PREPARING -> READY -> taken -> PICKED_UP -> DELIVERED with append-only statusHistory and orderTracking', async () => {
     const c1Db = testEnv.authenticatedContext('client1').firestore();
     const ra1Db = testEnv.authenticatedContext('restAdmin1').firestore();
     const cour1Db = testEnv.authenticatedContext('courier1').firestore();
@@ -187,13 +188,25 @@ describe('Stage 2 & Stage 3 Firestore Rules', () => {
 
     // 2. Restaurant admin: PLACED -> ACCEPTED -> PREPARING -> READY
     await assertSucceeds(
-      updateDoc(doc(ra1Db, 'orders', 'ord1'), { status: 'ACCEPTED', updatedAt: 't1', statusHistory: [] }),
+      updateDoc(doc(ra1Db, 'orders', 'ord1'), {
+        status: 'ACCEPTED',
+        updatedAt: 't1',
+        statusHistory: arrayUnion({ status: 'ACCEPTED', at: '2026-01-01T00:01:00.000Z', by: 'restAdmin1' }),
+      }),
     );
     await assertSucceeds(
-      updateDoc(doc(ra1Db, 'orders', 'ord1'), { status: 'PREPARING', updatedAt: 't2', statusHistory: [] }),
+      updateDoc(doc(ra1Db, 'orders', 'ord1'), {
+        status: 'PREPARING',
+        updatedAt: 't2',
+        statusHistory: arrayUnion({ status: 'PREPARING', at: '2026-01-01T00:02:00.000Z', by: 'restAdmin1' }),
+      }),
     );
     await assertSucceeds(
-      updateDoc(doc(ra1Db, 'orders', 'ord1'), { status: 'READY', updatedAt: 't3', statusHistory: [] }),
+      updateDoc(doc(ra1Db, 'orders', 'ord1'), {
+        status: 'READY',
+        updatedAt: 't3',
+        statusHistory: arrayUnion({ status: 'READY', at: '2026-01-01T00:03:00.000Z', by: 'restAdmin1' }),
+      }),
     );
 
     // 3. Courier1 takes READY untaken order
@@ -210,10 +223,55 @@ describe('Stage 2 & Stage 3 Firestore Rules', () => {
 
     // 5. Courier1: READY -> PICKED_UP -> DELIVERED
     await assertSucceeds(
-      updateDoc(doc(cour1Db, 'orders', 'ord1'), { status: 'PICKED_UP', updatedAt: 't5', statusHistory: [] }),
+      updateDoc(doc(cour1Db, 'orders', 'ord1'), {
+        status: 'PICKED_UP',
+        updatedAt: 't5',
+        statusHistory: arrayUnion({ status: 'PICKED_UP', at: '2026-01-01T00:04:00.000Z', by: 'courier1' }),
+      }),
     );
     await assertSucceeds(
-      updateDoc(doc(cour1Db, 'orders', 'ord1'), { status: 'DELIVERED', updatedAt: 't6', statusHistory: [] }),
+      updateDoc(doc(cour1Db, 'orders', 'ord1'), {
+        status: 'DELIVERED',
+        updatedAt: 't6',
+        statusHistory: arrayUnion({ status: 'DELIVERED', at: '2026-01-01T00:05:00.000Z', by: 'courier1' }),
+      }),
+    );
+  });
+
+  it('protects statusHistory against wiping, altering past entries, or spoofing actor', async () => {
+    const c1Db = testEnv.authenticatedContext('client1').firestore();
+    const ra1Db = testEnv.authenticatedContext('restAdmin1').firestore();
+
+    await assertSucceeds(setDoc(doc(c1Db, 'orders', 'ordHist'), buildValidOrder('client1', 'rest1')));
+
+    // Negative: wiping statusHistory to []
+    await assertFails(
+      updateDoc(doc(ra1Db, 'orders', 'ordHist'), {
+        status: 'ACCEPTED',
+        updatedAt: 't1',
+        statusHistory: [],
+      }),
+    );
+
+    // Negative: altering earlier entry while appending
+    await assertFails(
+      updateDoc(doc(ra1Db, 'orders', 'ordHist'), {
+        status: 'ACCEPTED',
+        updatedAt: 't1',
+        statusHistory: [
+          { status: 'PLACED', at: 'tampered', by: 'someone_else' },
+          { status: 'ACCEPTED', at: 't1', by: 'restAdmin1' },
+        ],
+      }),
+    );
+
+    // Negative: spoofing 'by' in new history entry
+    await assertFails(
+      updateDoc(doc(ra1Db, 'orders', 'ordHist'), {
+        status: 'ACCEPTED',
+        updatedAt: 't1',
+        statusHistory: arrayUnion({ status: 'ACCEPTED', at: '2026-01-01T00:01:00.000Z', by: 'super1' }),
+      }),
     );
   });
 
@@ -247,13 +305,21 @@ describe('Stage 2 & Stage 3 Firestore Rules', () => {
 
     // Client setting status ACCEPTED
     await assertFails(
-      updateDoc(doc(c1Db, 'orders', 'ordNeg'), { status: 'ACCEPTED', updatedAt: 't', statusHistory: [] }),
+      updateDoc(doc(c1Db, 'orders', 'ordNeg'), {
+        status: 'ACCEPTED',
+        updatedAt: 't',
+        statusHistory: arrayUnion({ status: 'ACCEPTED', at: 't', by: 'client1' }),
+      }),
     );
 
     // Restaurant admin of ANOTHER restaurant reading or updating
     await assertFails(getDoc(doc(ra2Db, 'orders', 'ordNeg')));
     await assertFails(
-      updateDoc(doc(ra2Db, 'orders', 'ordNeg'), { status: 'ACCEPTED', updatedAt: 't', statusHistory: [] }),
+      updateDoc(doc(ra2Db, 'orders', 'ordNeg'), {
+        status: 'ACCEPTED',
+        updatedAt: 't',
+        statusHistory: arrayUnion({ status: 'ACCEPTED', at: 't', by: 'restAdmin2' }),
+      }),
     );
 
     // Changing total or items after creation
@@ -261,18 +327,34 @@ describe('Stage 2 & Stage 3 Firestore Rules', () => {
 
     // Skipping a state: PLACED -> ACCEPTED -> READY
     await assertSucceeds(
-      updateDoc(doc(ra1Db, 'orders', 'ordNeg'), { status: 'ACCEPTED', updatedAt: 't1', statusHistory: [] }),
+      updateDoc(doc(ra1Db, 'orders', 'ordNeg'), {
+        status: 'ACCEPTED',
+        updatedAt: 't1',
+        statusHistory: arrayUnion({ status: 'ACCEPTED', at: 't1', by: 'restAdmin1' }),
+      }),
     );
     await assertFails(
-      updateDoc(doc(ra1Db, 'orders', 'ordNeg'), { status: 'READY', updatedAt: 't2', statusHistory: [] }),
+      updateDoc(doc(ra1Db, 'orders', 'ordNeg'), {
+        status: 'READY',
+        updatedAt: 't2',
+        statusHistory: arrayUnion({ status: 'READY', at: 't2', by: 'restAdmin1' }),
+      }),
     );
 
     // Advance properly to READY
     await assertSucceeds(
-      updateDoc(doc(ra1Db, 'orders', 'ordNeg'), { status: 'PREPARING', updatedAt: 't3', statusHistory: [] }),
+      updateDoc(doc(ra1Db, 'orders', 'ordNeg'), {
+        status: 'PREPARING',
+        updatedAt: 't3',
+        statusHistory: arrayUnion({ status: 'PREPARING', at: 't3', by: 'restAdmin1' }),
+      }),
     );
     await assertSucceeds(
-      updateDoc(doc(ra1Db, 'orders', 'ordNeg'), { status: 'READY', updatedAt: 't4', statusHistory: [] }),
+      updateDoc(doc(ra1Db, 'orders', 'ordNeg'), {
+        status: 'READY',
+        updatedAt: 't4',
+        statusHistory: arrayUnion({ status: 'READY', at: 't4', by: 'restAdmin1' }),
+      }),
     );
 
     // Suspended courier reading or taking
@@ -298,7 +380,11 @@ describe('Stage 2 & Stage 3 Firestore Rules', () => {
 
     // Courier setting DELIVERED directly from READY (skipping PICKED_UP)
     await assertFails(
-      updateDoc(doc(cour1Db, 'orders', 'ordNeg'), { status: 'DELIVERED', updatedAt: 't8', statusHistory: [] }),
+      updateDoc(doc(cour1Db, 'orders', 'ordNeg'), {
+        status: 'DELIVERED',
+        updatedAt: 't8',
+        statusHistory: arrayUnion({ status: 'DELIVERED', at: 't8', by: 'courier1' }),
+      }),
     );
   });
 });

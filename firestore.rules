@@ -43,6 +43,18 @@ service cloud.firestore {
         && userDoc().suspended == false;
     }
 
+    // Helper: enforces append-only statusHistory on order status transitions.
+    // Existing entries cannot be altered or removed; exactly 1 new entry is appended
+    // matching the new status and caller's uid.
+    function isValidStatusHistoryAppend(nextStatus) {
+      return resource.data.statusHistory is list
+        && request.resource.data.statusHistory is list
+        && request.resource.data.statusHistory.size() == resource.data.statusHistory.size() + 1
+        && request.resource.data.statusHistory[0 : resource.data.statusHistory.size()] == resource.data.statusHistory
+        && request.resource.data.statusHistory[resource.data.statusHistory.size()].status == nextStatus
+        && request.resource.data.statusHistory[resource.data.statusHistory.size()].by == request.auth.uid;
+    }
+
     match /users/{userId} {
       allow read: if isSignedIn() && (request.auth.uid == userId || isSuperAdmin());
 
@@ -162,12 +174,14 @@ service cloud.firestore {
         && request.resource.data.total == request.resource.data.subtotal + request.resource.data.deliveryFee
         && request.resource.data.statusHistory is list
         && request.resource.data.statusHistory.size() == 1
-        && request.resource.data.statusHistory[0].status == 'PLACED';
+        && request.resource.data.statusHistory[0].status == 'PLACED'
+        && request.resource.data.statusHistory[0].by == request.auth.uid;
 
       allow update: if (
         // Restaurant admin transitions: PLACED -> ACCEPTED|REJECTED, ACCEPTED -> PREPARING, PREPARING -> READY
         isRestaurantAdminOf(resource.data.restaurantId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'statusHistory'])
+        && isValidStatusHistoryAppend(request.resource.data.status)
         && (
           (resource.data.status == 'PLACED' && request.resource.data.status in ['ACCEPTED', 'REJECTED'])
           || (resource.data.status == 'ACCEPTED' && request.resource.data.status == 'PREPARING')
@@ -178,6 +192,7 @@ service cloud.firestore {
         isSignedIn()
         && resource.data.clientId == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'statusHistory'])
+        && isValidStatusHistoryAppend('CANCELLED')
         && resource.data.status == 'PLACED'
         && request.resource.data.status == 'CANCELLED'
       ) || (
@@ -192,6 +207,7 @@ service cloud.firestore {
         isNonSuspendedCourier()
         && resource.data.courierId == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'statusHistory'])
+        && isValidStatusHistoryAppend(request.resource.data.status)
         && (
           (resource.data.status == 'READY' && request.resource.data.status == 'PICKED_UP')
           || (resource.data.status == 'PICKED_UP' && request.resource.data.status == 'DELIVERED')
@@ -210,6 +226,9 @@ service cloud.firestore {
       );
 
       allow write: if isNonSuspendedCourier()
+        && request.resource.data.courierId == request.auth.uid
+        && request.resource.data.lat is number
+        && request.resource.data.lng is number
         && exists(/databases/$(database)/documents/orders/$(orderId))
         && get(/databases/$(database)/documents/orders/$(orderId)).data.courierId == request.auth.uid
         && get(/databases/$(database)/documents/orders/$(orderId)).data.status in ['READY', 'PICKED_UP'];
