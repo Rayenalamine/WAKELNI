@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Wakelni Courier</string>
+    <string name="brand_arabic">وكلني</string>
+    <string name="tagline">Djerba\'s local delivery partner</string>
+
+    <string name="login_title">Courier Sign In</string>
+    <string name="reset_password_title">Reset Password</string>
+    <string name="reset_password_desc">Enter your email address and we will send you a password reset link.</string>
+
+    <string name="field_name">Full Name</string>
+    <string name="field_email">Email</string>
+    <string name="field_phone">Phone Number</string>
+    <string name="field_password">Password</string>
+    <string name="field_availability_status">Availability</string>
+
+    <string name="btn_sign_in">Sign In</string>
+    <string name="btn_forgot_password">Forgot password?</string>
+    <string name="btn_send_reset">Send Reset Link</string>
+    <string name="btn_cancel">Cancel</string>
+    <string name="btn_logout">Logout</string>
+
+    <string name="courier_invite_only_note">Courier accounts are provisioned by Wakelni Administration. Public registration is disabled.</string>
+    <string name="courier_phase_d1_note">Phase D1 active: Courier authentication, profile, and availability are ready. Delivery assignment and live location sharing will be enabled in Phase D2.</string>
+
+    <string name="profile_title">Courier Profile</string>
+    <string name="account_details_title">Account Details</string>
+    <string name="status_active">Active</string>
+    <string name="status_suspended">Suspended</string>
+    <string name="availability_title">Duty Availability</string>
+    <string name="availability_online">Online</string>
+    <string name="availability_offline">Offline</string>
+    <string name="availability_online_desc">You are marked as online and ready for dispatch.</string>
+    <string name="availability_offline_desc">You are currently offline.</string>
+
+    <string name="error_invalid_email">Please enter a valid email address.</string>
+    <string name="error_invalid_password">Password must be at least 6 characters.</string>
+    <string name="error_profile_missing">Courier profile not found. Please contact the administrator.</string>
+    <string name="error_role_not_courier">Access denied. This app is restricted to authorized Wakelni couriers only.</string>
+    <string name="error_account_suspended">Your courier account has been suspended. Please contact the administrator.</string>
+    <string name="error_firebase_not_configured">Firebase is not configured yet. Add google-services.json to android-courier/app/.</string>
+    <string name="error_generic">Authentication or network error. Please try again.</string>
+    <string name="msg_reset_sent">Password reset email sent. Please check your inbox.</string>
+
+    <string name="loading_message">Loading...</string>
+
+    <string name="lang_en">English</string>
+    <string name="lang_fr">Français</string>
+    <string name="lang_ar">العربية</string>
+</resources>
+

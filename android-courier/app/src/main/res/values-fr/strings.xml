@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Wakelni Livreur</string>
+    <string name="brand_arabic">وكلني</string>
+    <string name="tagline">Partenaire de livraison à Djerba</string>
+
+    <string name="login_title">Connexion Livreur</string>
+    <string name="reset_password_title">Réinitialiser le mot de passe</string>
+    <string name="reset_password_desc">Entrez votre adresse e-mail pour recevoir un lien de réinitialisation.</string>
+
+    <string name="field_name">Nom complet</string>
+    <string name="field_email">E-mail</string>
+    <string name="field_phone">Téléphone</string>
+    <string name="field_password">Mot de passe</string>
+    <string name="field_availability_status">Disponibilité</string>
+
+    <string name="btn_sign_in">Se connecter</string>
+    <string name="btn_forgot_password">Mot de passe oublié ?</string>
+    <string name="btn_send_reset">Envoyer le lien</string>
+    <string name="btn_cancel">Annuler</string>
+    <string name="btn_logout">Déconnexion</string>
+
+    <string name="courier_invite_only_note">Les comptes livreurs sont créés par l\'administration Wakelni. L\'inscription publique est désactivée.</string>
+    <string name="courier_phase_d1_note">Phase D1 active : l\'authentification, le profil et la disponibilité du livreur sont prêts. L\'attribution des livraisons et le suivi en direct seront ajoutés en Phase D2.</string>
+
+    <string name="profile_title">Profil Livreur</string>
+    <string name="account_details_title">Détails du compte</string>
+    <string name="status_active">Actif</string>
+    <string name="status_suspended">Suspendu</string>
+    <string name="availability_title">Disponibilité de service</string>
+    <string name="availability_online">En ligne</string>
+    <string name="availability_offline">Hors ligne</string>
+    <string name="availability_online_desc">Vous êtes en ligne et prêt pour les livraisons.</string>
+    <string name="availability_offline_desc">Vous êtes actuellement hors ligne.</string>
+
+    <string name="error_invalid_email">Veuillez saisir une adresse e-mail valide.</string>
+    <string name="error_invalid_password">Le mot de passe doit contenir au moins 6 caractères.</string>
+    <string name="error_profile_missing">Profil livreur introuvable. Veuillez contacter l\'administrateur.</string>
+    <string name="error_role_not_courier">Accès refusé. Cette application est réservée aux livreurs Wakelni autorisés.</string>
+    <string name="error_account_suspended">Votre compte livreur est suspendu. Veuillez contacter l\'administrateur.</string>
+    <string name="error_firebase_not_configured">Firebase n\'est pas encore configuré. Ajoutez google-services.json dans android-courier/app/.</string>
+    <string name="error_generic">Erreur d\'authentification ou de réseau. Veuillez réessayer.</string>
+    <string name="msg_reset_sent">E-mail de réinitialisation envoyé. Vérifiez votre boîte de réception.</string>
+
+    <string name="loading_message">Chargement...</string>
+
+    <string name="lang_en">English</string>
+    <string name="lang_fr">Français</string>
+    <string name="lang_ar">العربية</string>
+</resources>
+

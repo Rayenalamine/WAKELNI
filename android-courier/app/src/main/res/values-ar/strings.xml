@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">وكلني الموصل</string>
+    <string name="brand_arabic">وكلني</string>
+    <string name="tagline">شريك التوصيل المحلي في جربة</string>
+
+    <string name="login_title">تسجيل دخول الموصل</string>
+    <string name="reset_password_title">إعادة تعيين كلمة المرور</string>
+    <string name="reset_password_desc">أدخل بريدك الإلكتروني وسنرسل لك رابط إعادة التعيين.</string>
+
+    <string name="field_name">الاسم الكامل</string>
+    <string name="field_email">البريد الإلكتروني</string>
+    <string name="field_phone">رقم الهاتف</string>
+    <string name="field_password">كلمة المرور</string>
+    <string name="field_availability_status">التوفر</string>
+
+    <string name="btn_sign_in">تسجيل الدخول</string>
+    <string name="btn_forgot_password">نسيت كلمة المرور؟</string>
+    <string name="btn_send_reset">إرسال الرابط</string>
+    <string name="btn_cancel">إلغاء</string>
+    <string name="btn_logout">تسجيل الخروج</string>
+
+    <string name="courier_invite_only_note">يتم إنشاء حسابات الموصلين من قبل إدارة وكلني فقط. التسجيل العام غير متاح.</string>
+    <string name="courier_phase_d1_note">المرحلة D1 جاهزة: التحقق من حساب الموصل والملف الشخصي وحالة التوفر مفعّلة. سيتم إضافة استلام الطلبات وتتبع الموقع في المرحلة D2.</string>
+
+    <string name="profile_title">ملف الموصل</string>
+    <string name="account_details_title">تفاصيل الحساب</string>
+    <string name="status_active">نشط</string>
+    <string name="status_suspended">معلّق</string>
+    <string name="availability_title">حالة التوفر للعمل</string>
+    <string name="availability_online">متاح</string>
+    <string name="availability_offline">غير متاح</string>
+    <string name="availability_online_desc">أنت متاح الآن ومستعد لاستلام الطلبات.</string>
+    <string name="availability_offline_desc">أنت غير متاح حالياً.</string>
+
+    <string name="error_invalid_email">يرجى إدخال بريد إلكتروني صحيح.</string>
+    <string name="error_invalid_password">يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.</string>
+    <string name="error_profile_missing">لم يتم العثور على ملف الموصل. يرجى التواصل مع الإدارة.</string>
+    <string name="error_role_not_courier">تم رفض الوصول. هذا التطبيق مخصص لموصلي وكلني المعتمدين فقط.</string>
+    <string name="error_account_suspended">تم تعليق حسابك كموصل. يرجى التواصل مع الإدارة.</string>
+    <string name="error_firebase_not_configured">لم يتم إعداد Firebase بعد. أضف ملف google-services.json إلى android-courier/app/.</string>
+    <string name="error_generic">حدث خطأ في المصادقة أو الشبكة. يرجى المحاولة مرة أخرى.</string>
+    <string name="msg_reset_sent">تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني.</string>
+
+    <string name="loading_message">جارٍ التحميل...</string>
+
+    <string name="lang_en">English</string>
+    <string name="lang_fr">Français</string>
+    <string name="lang_ar">العربية</string>
+</resources>
+
