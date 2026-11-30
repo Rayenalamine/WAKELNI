@@ -92,5 +92,29 @@
     <string name="error_empty_cart">سلة التسوق فارغة.</string>
     <string name="error_restaurant_inactive">هذا المطعم غير متاح حالياً.</string>
     <string name="error_items_unavailable">أحد الأصناف في سلتك لم يعد متاحاً.</string>
+
+    <string name="orders_title">طلباتي</string>
+    <string name="order_detail_title">الطلب #%1$s</string>
+    <string name="no_orders">لم تقم بأي طلب بعد.</string>
+    <string name="btn_track_order">تتبع الطلب</string>
+    <string name="btn_cancel_order">إلغاء الطلب</string>
+    <string name="cancel_order_confirm">هل تريد إلغاء الطلب #%1$s؟ لا يمكن التراجع عن هذا الإجراء.</string>
+    <string name="timeline_title">مراحل الطلب</string>
+    <string name="status_placed">تم إرسال الطلب</string>
+    <string name="status_accepted">تم قبول الطلب</string>
+    <string name="status_preparing">قيد التحضير</string>
+    <string name="status_ready">جاهز للاستلام</string>
+    <string name="status_picked_up">في الطريق للتوصيل</string>
+    <string name="status_delivered">تم التوصيل</string>
+    <string name="status_rejected">مرفوض من المطعم</string>
+    <string name="status_cancelled">ملغى</string>
+    <string name="courier_section">المندوب</string>
+    <string name="courier_assigned">تم تعيين المندوب (المعرف: %1$s)</string>
+    <string name="courier_pending">في انتظار استلام المندوب للطلب.</string>
+    <string name="tracking_map_title">موقع التوصيل المباشر</string>
+    <string name="tracking_waiting">سيظهر موقع المندوب عند بدء التتبع.</string>
+    <string name="btn_open_in_maps">فتح في الخرائط</string>
+    <string name="notif_channel_orders">تحديثات الطلبات</string>
+    <string name="notif_order_updated">حالة الطلب #%1$s الآن: %2$s</string>
 </resources>
 

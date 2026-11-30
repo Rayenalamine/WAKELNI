@@ -54,6 +54,7 @@ fun CheckoutScreen(
     onLoadSettings: () -> Unit,
     onManageAddresses: () -> Unit,
     onPlaceOrder: () -> Unit,
+    onTrackOrder: (String) -> Unit,
     onBack: () -> Unit,
     onBackToRestaurants: () -> Unit,
 ) {
@@ -94,7 +95,11 @@ fun CheckoutScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(modifier = Modifier.height(WakelniSpacing.xl))
-                Button(onClick = onBackToRestaurants) {
+                Button(onClick = { onTrackOrder(checkoutState.placedOrderId) }) {
+                    Text(stringResource(R.string.btn_track_order))
+                }
+                Spacer(modifier = Modifier.height(WakelniSpacing.sm))
+                OutlinedButton(onClick = onBackToRestaurants) {
                     Text(stringResource(R.string.btn_back_to_restaurants))
                 }
             }

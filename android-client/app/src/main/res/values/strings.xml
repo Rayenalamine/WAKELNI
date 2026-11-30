@@ -92,5 +92,29 @@
     <string name="error_empty_cart">Your cart is empty.</string>
     <string name="error_restaurant_inactive">This restaurant is currently unavailable.</string>
     <string name="error_items_unavailable">One or more items in your cart are no longer available.</string>
+
+    <string name="orders_title">My Orders</string>
+    <string name="order_detail_title">Order #%1$s</string>
+    <string name="no_orders">You have not placed any orders yet.</string>
+    <string name="btn_track_order">Track Order</string>
+    <string name="btn_cancel_order">Cancel Order</string>
+    <string name="cancel_order_confirm">Cancel order #%1$s? This cannot be undone.</string>
+    <string name="timeline_title">Order Progress</string>
+    <string name="status_placed">Order Placed</string>
+    <string name="status_accepted">Accepted by Restaurant</string>
+    <string name="status_preparing">Preparing</string>
+    <string name="status_ready">Ready for Pickup</string>
+    <string name="status_picked_up">Picked Up by Courier</string>
+    <string name="status_delivered">Delivered</string>
+    <string name="status_rejected">Rejected by Restaurant</string>
+    <string name="status_cancelled">Cancelled</string>
+    <string name="courier_section">Courier</string>
+    <string name="courier_assigned">Courier assigned (ID: %1$s)</string>
+    <string name="courier_pending">Waiting for a courier to claim this order.</string>
+    <string name="tracking_map_title">Live Delivery Location</string>
+    <string name="tracking_waiting">Live courier location will appear once tracking starts.</string>
+    <string name="btn_open_in_maps">Open in Maps</string>
+    <string name="notif_channel_orders">Order Updates</string>
+    <string name="notif_order_updated">Order #%1$s is now %2$s</string>
 </resources>
 

@@ -18,6 +18,8 @@ import tn.wakelni.client.ui.screens.AddressesScreen
 import tn.wakelni.client.ui.screens.CartScreen
 import tn.wakelni.client.ui.screens.CheckoutScreen
 import tn.wakelni.client.ui.screens.LoginScreen
+import tn.wakelni.client.ui.screens.OrderDetailScreen
+import tn.wakelni.client.ui.screens.OrdersScreen
 import tn.wakelni.client.ui.screens.RegisterScreen
 import tn.wakelni.client.ui.screens.RestaurantDetailScreen
 import tn.wakelni.client.ui.screens.RestaurantsScreen
@@ -26,6 +28,7 @@ import tn.wakelni.client.ui.viewmodel.AddressViewModel
 import tn.wakelni.client.ui.viewmodel.AuthViewModel
 import tn.wakelni.client.ui.viewmodel.CartViewModel
 import tn.wakelni.client.ui.viewmodel.CheckoutViewModel
+import tn.wakelni.client.ui.viewmodel.OrdersViewModel
 import tn.wakelni.client.ui.viewmodel.RestaurantViewModel
 
 class MainActivity : AppCompatActivity() {
@@ -46,6 +49,7 @@ private fun WakelniClientRoot(
     cartViewModel: CartViewModel = viewModel(),
     addressViewModel: AddressViewModel = viewModel(),
     checkoutViewModel: CheckoutViewModel = viewModel(),
+    ordersViewModel: OrdersViewModel = viewModel(),
 ) {
     val authState by authViewModel.uiState.collectAsStateWithLifecycle()
     val navController = rememberNavController()
@@ -53,6 +57,7 @@ private fun WakelniClientRoot(
     val currentProfile = authState.profile
     LaunchedEffect(currentProfile?.id) {
         addressViewModel.bindUser(currentProfile?.id)
+        ordersViewModel.bindUser(currentProfile?.id)
     }
 
     if (authState.isInitializing) {
@@ -99,6 +104,8 @@ private fun WakelniClientRoot(
     val cartState by cartViewModel.cartState.collectAsStateWithLifecycle()
     val addressState by addressViewModel.uiState.collectAsStateWithLifecycle()
     val checkoutState by checkoutViewModel.uiState.collectAsStateWithLifecycle()
+    val ordersListState by ordersViewModel.listState.collectAsStateWithLifecycle()
+    val orderDetailState by ordersViewModel.detailState.collectAsStateWithLifecycle()
 
     NavHost(navController = navController, startDestination = "restaurants") {
         composable("restaurants") {
@@ -106,6 +113,7 @@ private fun WakelniClientRoot(
                 uiState = restaurantsState,
                 cartItemCount = cartState.totalItemCount,
                 onRestaurantClick = { r -> navController.navigate("restaurant/${r.id}") },
+                onOpenOrders = { navController.navigate("orders") },
                 onOpenAddresses = { navController.navigate("addresses") },
                 onOpenCart = { navController.navigate("cart") },
                 onSignOut = {
@@ -177,11 +185,34 @@ private fun WakelniClientRoot(
                         onOrderSuccess = { cartViewModel.clear() },
                     )
                 },
+                onTrackOrder = { orderId ->
+                    checkoutViewModel.reset()
+                    navController.navigate("order/$orderId") {
+                        popUpTo("restaurants")
+                    }
+                },
                 onBack = { navController.popBackStack() },
                 onBackToRestaurants = {
                     checkoutViewModel.reset()
                     navController.popBackStack("restaurants", inclusive = false)
                 },
+            )
+        }
+        composable("orders") {
+            OrdersScreen(
+                uiState = ordersListState,
+                onOrderClick = { orderId -> navController.navigate("order/$orderId") },
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable("order/{orderId}") { backStackEntry ->
+            val orderId = backStackEntry.arguments?.getString("orderId").orEmpty()
+            OrderDetailScreen(
+                orderId = orderId,
+                uiState = orderDetailState,
+                onObserveOrder = { ordersViewModel.observeOrderDetail(it) },
+                onCancelOrder = { ordersViewModel.cancelOrder(it) },
+                onBack = { navController.popBackStack() },
             )
         }
     }

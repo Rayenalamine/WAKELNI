@@ -92,5 +92,29 @@
     <string name="error_empty_cart">Votre panier est vide.</string>
     <string name="error_restaurant_inactive">Ce restaurant est actuellement indisponible.</string>
     <string name="error_items_unavailable">Un ou plusieurs plats de votre panier ne sont plus disponibles.</string>
+
+    <string name="orders_title">Mes Commandes</string>
+    <string name="order_detail_title">Commande #%1$s</string>
+    <string name="no_orders">Vous n\'avez pas encore passé de commande.</string>
+    <string name="btn_track_order">Suivre la commande</string>
+    <string name="btn_cancel_order">Annuler la commande</string>
+    <string name="cancel_order_confirm">Annuler la commande #%1$s ? Cette action est irréversible.</string>
+    <string name="timeline_title">Progression de la commande</string>
+    <string name="status_placed">Commande envoyée</string>
+    <string name="status_accepted">Acceptée par le restaurant</string>
+    <string name="status_preparing">En préparation</string>
+    <string name="status_ready">Prête à récupérer</string>
+    <string name="status_picked_up">En cours de livraison</string>
+    <string name="status_delivered">Livrée</string>
+    <string name="status_rejected">Refusée par le restaurant</string>
+    <string name="status_cancelled">Annulée</string>
+    <string name="courier_section">Livreur</string>
+    <string name="courier_assigned">Livreur assigné (ID : %1$s)</string>
+    <string name="courier_pending">En attente d\'un livreur.</string>
+    <string name="tracking_map_title">Position de livraison en direct</string>
+    <string name="tracking_waiting">La position du livreur apparaîtra dès le début du suivi.</string>
+    <string name="btn_open_in_maps">Ouvrir dans Maps</string>
+    <string name="notif_channel_orders">Mises à jour des commandes</string>
+    <string name="notif_order_updated">La commande #%1$s est maintenant : %2$s</string>
 </resources>
 
