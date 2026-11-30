@@ -3,6 +3,13 @@ import { FieldValue, Timestamp, getFirestore } from 'firebase-admin/firestore';
 import { getMessaging } from 'firebase-admin/messaging';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
+import {
+  calculateOrderFinancials,
+  calculatePromotionDiscount,
+  haversineKm,
+  isInsideDjerbaServiceArea,
+  roundTnd,
+} from './pricing.js';
 
 initializeApp();
 const db = getFirestore();
@@ -23,29 +30,15 @@ export class CashOnDeliveryAdapter implements PaymentProviderAdapter {
   }
 }
 
-function roundTnd(value: number): number {
-  return Math.round((Number.isFinite(value) ? value : 0) * 1000) / 1000;
-}
-
-function haversineKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
-  const toRad = (deg: number) => (deg * Math.PI) / 180;
-  const dLat = toRad(b.lat - a.lat);
-  const dLng = toRad(b.lng - a.lng);
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
-  return 2 * 6371 * Math.asin(Math.sqrt(h));
-}
-
 /**
  * Trusted server-side order creation with authoritative menu prices, availability checks,
- * fee calculation, and idempotency protection.
+ * promo validation, service-area check, fee calculation, and idempotency protection.
  */
 export const createOrder = onCall(async (request) => {
   const uid = request.auth?.uid;
   if (!uid) throw new HttpsError('unauthenticated', 'Authentication required.');
 
-  const { restaurantId, items, deliveryAddress, idempotencyKey } = request.data as {
+  const { restaurantId, items, deliveryAddress, promoCode, idempotencyKey } = request.data as {
     restaurantId: string;
     items: Array<{ menuItemId: string; quantity: number; specialInstructions?: string }>;
     deliveryAddress: {
@@ -57,11 +50,15 @@ export const createOrder = onCall(async (request) => {
       instructions?: string;
       location: { lat: number; lng: number };
     };
+    promoCode?: string;
     idempotencyKey?: string;
   };
 
   if (!restaurantId || !Array.isArray(items) || items.length === 0) {
     throw new HttpsError('invalid-argument', 'Restaurant and non-empty items are required.');
+  }
+  if (!deliveryAddress?.location || !isInsideDjerbaServiceArea(deliveryAddress.location)) {
+    throw new HttpsError('failed-precondition', 'Delivery address is outside the Djerba service area.');
   }
 
   if (idempotencyKey) {
@@ -119,11 +116,42 @@ export const createOrder = onCall(async (request) => {
     });
   }
 
+  const minOrderAmount = Number(rest.minOrderAmount ?? 0);
+  if (minOrderAmount > 0 && subtotal < minOrderAmount) {
+    throw new HttpsError('failed-precondition', `Minimum order of ${minOrderAmount} TND required.`);
+  }
+
+  let discountAmount = 0;
+  let appliedPromoCode: string | null = null;
+  if (promoCode && promoCode.trim()) {
+    const promoSnap = await db
+      .collection('promotions')
+      .where('code', '==', promoCode.trim().toUpperCase())
+      .where('active', '==', true)
+      .limit(5)
+      .get();
+    const promoDoc = promoSnap.docs
+      .map((d) => d.data())
+      .find((p) => !p.restaurantId || p.restaurantId === restaurantId);
+    if (promoDoc) {
+      discountAmount = calculatePromotionDiscount({
+        subtotal,
+        discountType: String(promoDoc.discountType ?? 'PERCENT'),
+        discountValue: Number(promoDoc.discountValue ?? 0),
+        minOrderAmount: Number(promoDoc.minOrderAmount ?? 0),
+        maxDiscount: promoDoc.maxDiscount ? Number(promoDoc.maxDiscount) : undefined,
+      });
+      if (discountAmount > 0) {
+        appliedPromoCode = String(promoDoc.code);
+      }
+    }
+  }
+
   const settings = settingsSnap.data() ?? { baseFee: 2, pricePerKm: 0.7 };
   const distanceKm = roundTnd(haversineKm(rest.location, deliveryAddress.location));
   const deliveryFee = roundTnd(Number(settings.baseFee ?? 0) + distanceKm * Number(settings.pricePerKm ?? 0));
   const serviceFee = roundTnd(subtotal * Number(settings.serviceFeeRate ?? 0));
-  const total = roundTnd(subtotal + deliveryFee + serviceFee);
+  const total = roundTnd(Math.max(0, subtotal + deliveryFee + serviceFee - discountAmount));
 
   const paymentAdapter = new CashOnDeliveryAdapter();
   const paymentAuth = await paymentAdapter.authorize();
@@ -138,6 +166,8 @@ export const createOrder = onCall(async (request) => {
     subtotal,
     deliveryFee,
     serviceFee,
+    discountAmount,
+    ...(appliedPromoCode ? { promoCode: appliedPromoCode } : {}),
     distanceKm,
     total,
     deliveryAddress,
@@ -199,15 +229,24 @@ export const completeDelivery = onCall(async (request) => {
     if (order.courierId !== uid || order.status !== 'PICKED_UP') {
       throw new HttpsError('failed-precondition', 'Only assigned courier can complete PICKED_UP order.');
     }
-    const restSnap = await tx.get(db.collection('restaurants').doc(order.restaurantId));
+    const [restSnap, settingsSnap] = await Promise.all([
+      tx.get(db.collection('restaurants').doc(order.restaurantId)),
+      tx.get(db.collection('settings').doc('delivery')),
+    ]);
     const commissionRate = Number(restSnap.data()?.commissionRate ?? 0.15);
-    const subtotal = roundTnd(Number(order.subtotal ?? 0));
-    const deliveryFee = roundTnd(Number(order.deliveryFee ?? 0));
-    const serviceFee = roundTnd(Number(order.serviceFee ?? 0));
-    const restaurantCommission = roundTnd(subtotal * commissionRate);
-    const restaurantNet = roundTnd(subtotal - restaurantCommission);
-    const courierPayout = deliveryFee;
-    const wakelniGrossRevenue = roundTnd(restaurantCommission + serviceFee);
+    const settings = settingsSnap.data() ?? {};
+    const fin = calculateOrderFinancials({
+      subtotal: Number(order.subtotal ?? 0),
+      deliveryFee: Number(order.deliveryFee ?? 0),
+      serviceFee: Number(order.serviceFee ?? 0),
+      discountAmount: Number(order.discountAmount ?? 0),
+      distanceKm: Number(order.distanceKm ?? 0),
+      commissionRate,
+      courierBasePayout:
+        typeof settings.courierBasePayout === 'number' ? settings.courierBasePayout : undefined,
+      courierPerKmPayout:
+        typeof settings.courierPerKmPayout === 'number' ? settings.courierPerKmPayout : undefined,
+    });
 
     tx.update(orderRef, {
       status: 'DELIVERED',
@@ -223,16 +262,16 @@ export const completeDelivery = onCall(async (request) => {
       orderId,
       restaurantId: order.restaurantId,
       courierId: uid,
-      subtotal,
-      deliveryFee,
-      serviceFee,
-      discountAmount: Number(order.discountAmount ?? 0),
-      customerTotal: Number(order.total ?? 0),
+      subtotal: fin.subtotal,
+      deliveryFee: fin.deliveryFee,
+      serviceFee: fin.serviceFee,
+      discountAmount: fin.discountAmount,
+      customerTotal: Number(order.total ?? fin.customerTotal),
       commissionRate,
-      restaurantCommission,
-      restaurantNet,
-      courierPayout,
-      wakelniGrossRevenue,
+      restaurantCommission: fin.restaurantCommission,
+      restaurantNet: fin.restaurantNet,
+      courierPayout: fin.courierPayout,
+      wakelniGrossRevenue: fin.wakelniGrossRevenue,
       reconciliationStatus: 'PENDING_COD',
       createdAt: FieldValue.serverTimestamp(),
     });

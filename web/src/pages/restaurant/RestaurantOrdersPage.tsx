@@ -6,13 +6,17 @@ import {
   Button,
   Card,
   CardContent,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   Divider,
   Paper,
   Stack,
+  TextField,
   Typography,
 } from '@mui/material';
 import { AppShell } from '../../components/AppShell';
-import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { EmptyState } from '../../components/EmptyState';
 import { PageHeader } from '../../components/PageHeader';
 import { PriceText } from '../../components/PriceText';
@@ -38,6 +42,8 @@ export function RestaurantOrdersPage() {
   const [newOrderAlert, setNewOrderAlert] = useState(false);
 
   const [rejectTarget, setRejectTarget] = useState<Order | null>(null);
+  const [rejectReason, setRejectReason] = useState('');
+  const [prepTimeMinutes, setPrepTimeMinutes] = useState('25');
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
 
   const knownPlacedIdsRef = useRef<Set<string>>(new Set());
@@ -97,12 +103,16 @@ export function RestaurantOrdersPage() {
     ];
   }, [orders, t]);
 
-  const handleTransition = async (order: Order, nextStatus: OrderStatus) => {
+  const handleTransition = async (
+    order: Order,
+    nextStatus: OrderStatus,
+    extra?: { rejectionReason?: string; prepTimeMinutes?: number },
+  ) => {
     if (!order.id || !user?.uid) return;
     setError(null);
     setBusyOrderId(order.id);
     try {
-      await transitionOrder(order.id, order.status, nextStatus, user.uid);
+      await transitionOrder(order.id, order.status, nextStatus, user.uid, extra);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update order.');
     } finally {
@@ -112,8 +122,9 @@ export function RestaurantOrdersPage() {
 
   const handleConfirmReject = async () => {
     if (!rejectTarget) return;
-    await handleTransition(rejectTarget, 'REJECTED');
+    await handleTransition(rejectTarget, 'REJECTED', { rejectionReason });
     setRejectTarget(null);
+    setRejectReason('');
   };
 
   return (
@@ -210,26 +221,43 @@ export function RestaurantOrdersPage() {
 
                             {/* Lifecycle action buttons */}
                             {o.status === 'PLACED' && (
-                              <Stack direction="row" spacing={1} sx={{ mt: 2 }}>
-                                <Button
-                                  variant="contained"
+                              <Stack spacing={1} sx={{ mt: 2 }}>
+                                <TextField
+                                  label="Prep time (min)"
+                                  type="number"
                                   size="small"
-                                  fullWidth
-                                  disabled={isBusy}
-                                  onClick={() => handleTransition(o, 'ACCEPTED')}
-                                >
-                                  {t('restaurant.accept')}
-                                </Button>
-                                <Button
-                                  variant="outlined"
-                                  color="error"
-                                  size="small"
-                                  fullWidth
-                                  disabled={isBusy}
-                                  onClick={() => setRejectTarget(o)}
-                                >
-                                  {t('restaurant.reject')}
-                                </Button>
+                                  value={prepTimeMinutes}
+                                  onChange={(e) => setPrepTimeMinutes(e.target.value)}
+                                  inputProps={{ min: 5, max: 180 }}
+                                />
+                                <Stack direction="row" spacing={1}>
+                                  <Button
+                                    variant="contained"
+                                    size="small"
+                                    fullWidth
+                                    disabled={isBusy}
+                                    onClick={() =>
+                                      handleTransition(o, 'ACCEPTED', {
+                                        prepTimeMinutes: Number(prepTimeMinutes) || 25,
+                                      })
+                                    }
+                                  >
+                                    {t('restaurant.accept')}
+                                  </Button>
+                                  <Button
+                                    variant="outlined"
+                                    color="error"
+                                    size="small"
+                                    fullWidth
+                                    disabled={isBusy}
+                                    onClick={() => {
+                                      setRejectReason('');
+                                      setRejectTarget(o);
+                                    }}
+                                  >
+                                    {t('restaurant.reject')}
+                                  </Button>
+                                </Stack>
                               </Stack>
                             )}
 
@@ -271,16 +299,35 @@ export function RestaurantOrdersPage() {
         )}
       </Stack>
 
-      <ConfirmDialog
-        open={Boolean(rejectTarget)}
-        title="Reject Order"
-        message={`Reject order #${rejectTarget?.id?.slice(0, 8)}? This cannot be undone.`}
-        confirmLabel="Reject"
-        confirmColor="error"
-        loading={Boolean(busyOrderId)}
-        onConfirm={handleConfirmReject}
-        onCancel={() => setRejectTarget(null)}
-      />
+      <Dialog open={Boolean(rejectTarget)} onClose={() => setRejectTarget(null)} fullWidth maxWidth="xs">
+        <DialogTitle>Reject Order #{rejectTarget?.id?.slice(0, 8)}</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} sx={{ mt: 1 }}>
+            <Typography variant="body2" color="text.secondary">
+              Provide a clear reason for rejecting this order (visible to the customer).
+            </Typography>
+            <TextField
+              label="Rejection reason"
+              fullWidth
+              required
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              placeholder="e.g. Out of key ingredient, kitchen closed early"
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setRejectTarget(null)}>Cancel</Button>
+          <Button
+            color="error"
+            variant="contained"
+            disabled={Boolean(busyOrderId) || !rejectReason.trim()}
+            onClick={handleConfirmReject}
+          >
+            Reject Order
+          </Button>
+        </DialogActions>
+      </Dialog>
     </AppShell>
   );
 }

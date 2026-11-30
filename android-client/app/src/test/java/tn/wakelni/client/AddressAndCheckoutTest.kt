@@ -136,6 +136,8 @@ class AddressAndCheckoutTest {
                 restaurantId: String,
                 cartItems: List<CartItem>,
                 deliveryAddress: Address,
+                discountAmount: Double,
+                promoCode: String?,
             ): Result<String> {
                 submitCount += 1
                 gate.await()

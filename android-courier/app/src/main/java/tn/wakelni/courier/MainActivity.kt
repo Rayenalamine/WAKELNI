@@ -201,6 +201,9 @@ private fun WakelniCourierRoot(
                             onToggleAvailability = { available ->
                                 courierViewModel.toggleAvailability(available)
                             },
+                            onSubmitSupport = { subject, message ->
+                                deliveryViewModel.submitSupportCase(subject, message)
+                            },
                             onSignOut = {
                                 deliveryViewModel.stopLocationSharing()
                                 selectedTab = CourierDeepLinkTab.REQUESTS

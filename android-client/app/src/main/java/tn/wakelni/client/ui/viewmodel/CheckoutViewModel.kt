@@ -22,6 +22,9 @@ data class CheckoutUiState(
     val placedOrderId: String? = null,
     val validationError: OrderValidationError? = null,
     val errorMessage: String? = null,
+    val appliedPromoCode: String? = null,
+    val discountAmount: Double = 0.0,
+    val promoMessage: String? = null,
 )
 
 /**
@@ -42,6 +45,14 @@ class CheckoutCoordinator(
             onFailure = {
                 _uiState.value = _uiState.value.copy(isLoadingSettings = false)
             },
+        )
+    }
+
+    fun applyPromo(code: String?, discountAmount: Double, message: String?) {
+        _uiState.value = _uiState.value.copy(
+            appliedPromoCode = code,
+            discountAmount = discountAmount,
+            promoMessage = message,
         )
     }
 
@@ -69,7 +80,14 @@ class CheckoutCoordinator(
             errorMessage = null,
         )
 
-        submitter.submitOrder(client, restaurantId, cartItems, deliveryAddress).fold(
+        submitter.submitOrder(
+            client = client,
+            restaurantId = restaurantId,
+            cartItems = cartItems,
+            deliveryAddress = deliveryAddress,
+            discountAmount = _uiState.value.discountAmount,
+            promoCode = _uiState.value.appliedPromoCode,
+        ).fold(
             onSuccess = { orderId ->
                 _uiState.value = _uiState.value.copy(
                     isSubmitting = false,
@@ -94,11 +112,51 @@ class CheckoutCoordinator(
 }
 
 class CheckoutViewModel(application: Application) : AndroidViewModel(application) {
+    private val restaurantRepository = tn.wakelni.client.data.repository.RestaurantRepository(application.applicationContext)
     private val coordinator = CheckoutCoordinator(CheckoutRepository(application.applicationContext))
     val uiState: StateFlow<CheckoutUiState> = coordinator.uiState
 
     fun loadSettings() {
         viewModelScope.launch { coordinator.loadSettings() }
+    }
+
+    fun applyPromoCode(code: String, restaurantId: String, subtotal: Double) {
+        val trimmed = code.trim()
+        if (trimmed.isEmpty()) {
+            coordinator.applyPromo(null, 0.0, null)
+            return
+        }
+        viewModelScope.launch {
+            restaurantRepository.validatePromoCode(trimmed, restaurantId).fold(
+                onSuccess = { promo ->
+                    if (promo == null) {
+                        coordinator.applyPromo(null, 0.0, "Promo code not found or inactive.")
+                    } else if (subtotal < promo.minOrderAmount) {
+                        coordinator.applyPromo(
+                            null,
+                            0.0,
+                            "Minimum order ${tn.wakelni.client.util.Validation.formatPriceTnd(promo.minOrderAmount)} required.",
+                        )
+                    } else {
+                        val discount = tn.wakelni.client.util.Pricing.calculateDiscount(
+                            subtotal = subtotal,
+                            discountType = promo.discountType,
+                            discountValue = promo.discountValue,
+                            minOrderAmount = promo.minOrderAmount,
+                            maxDiscount = promo.maxDiscount,
+                        )
+                        coordinator.applyPromo(promo.code, discount, "Applied ${promo.code} (-${tn.wakelni.client.util.Validation.formatPriceTnd(discount)})")
+                    }
+                },
+                onFailure = {
+                    coordinator.applyPromo(null, 0.0, "Could not validate promo code.")
+                },
+            )
+        }
+    }
+
+    fun clearPromo() {
+        coordinator.applyPromo(null, 0.0, null)
     }
 
     fun placeOrder(

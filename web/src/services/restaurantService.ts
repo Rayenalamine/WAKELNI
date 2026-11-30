@@ -114,11 +114,29 @@ export async function updateRestaurantProfile(
   restaurantId: string,
   phone: string,
   openingHours: string,
+  extras?: {
+    isTemporarilyClosed?: boolean;
+    prepTimeMinutes?: number;
+    logoUrl?: string;
+    coverUrl?: string;
+    imageUrl?: string;
+  },
 ): Promise<void> {
-  await updateDoc(doc(db, 'restaurants', restaurantId), {
+  const payload: Record<string, unknown> = {
     phone: phone.trim(),
     openingHours: openingHours.trim(),
-  });
+  };
+  if (typeof extras?.isTemporarilyClosed === 'boolean') {
+    payload.isTemporarilyClosed = extras.isTemporarilyClosed;
+  }
+  if (typeof extras?.prepTimeMinutes === 'number' && Number.isFinite(extras.prepTimeMinutes)) {
+    payload.prepTimeMinutes = Math.max(5, Math.min(180, Math.round(extras.prepTimeMinutes)));
+  }
+  if (extras?.logoUrl !== undefined) payload.logoUrl = extras.logoUrl;
+  if (extras?.coverUrl !== undefined) payload.coverUrl = extras.coverUrl;
+  if (extras?.imageUrl !== undefined) payload.imageUrl = extras.imageUrl;
+
+  await updateDoc(doc(db, 'restaurants', restaurantId), payload);
 }
 
 /**

@@ -298,5 +298,28 @@ class CourierDeliveryRepository(private val context: Context) {
             Result.failure(e)
         }
     }
+
+    suspend fun submitSupportCase(subject: String, message: String, orderId: String? = null): Result<String> {
+        if (!isConfigured()) {
+            return Result.failure(IllegalStateException("Firebase not configured"))
+        }
+        val uid = auth().currentUser?.uid
+            ?: return Result.failure(SecurityException("Not signed in"))
+        return try {
+            val payload = hashMapOf(
+                "orderId" to orderId,
+                "reporterUid" to uid,
+                "reporterRole" to "COURIER",
+                "subject" to subject.trim(),
+                "message" to message.trim(),
+                "status" to "OPEN",
+                "createdAt" to FieldValue.serverTimestamp(),
+            )
+            val ref = db().collection("supportCases").add(payload).await()
+            Result.success(ref.id)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
 }
 

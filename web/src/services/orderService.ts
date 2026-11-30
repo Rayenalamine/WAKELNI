@@ -66,13 +66,14 @@ export async function transitionOrder(
   currentStatus: OrderStatus,
   nextStatus: OrderStatus,
   actorUid: string,
+  extra?: { rejectionReason?: string; prepTimeMinutes?: number },
 ): Promise<void> {
   const allowed = ALLOWED_RESTAURANT_TRANSITIONS[currentStatus] ?? [];
   if (!allowed.includes(nextStatus)) {
     throw new Error(`Transition from ${currentStatus} to ${nextStatus} is not allowed.`);
   }
 
-  await updateDoc(doc(db, 'orders', orderId), {
+  const payload: Record<string, unknown> = {
     status: nextStatus,
     updatedAt: serverTimestamp(),
     statusHistory: arrayUnion({
@@ -80,6 +81,14 @@ export async function transitionOrder(
       at: Timestamp.now(),
       by: actorUid,
     }),
-  });
+  };
+  if (nextStatus === 'REJECTED' && extra?.rejectionReason?.trim()) {
+    payload.rejectionReason = extra.rejectionReason.trim();
+  }
+  if (nextStatus === 'ACCEPTED' && typeof extra?.prepTimeMinutes === 'number') {
+    payload.prepTimeMinutes = Math.max(5, Math.min(180, Math.round(extra.prepTimeMinutes)));
+  }
+
+  await updateDoc(doc(db, 'orders', orderId), payload);
 }
 

@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import tn.wakelni.client.data.model.MenuItem
 import tn.wakelni.client.data.model.Restaurant
+import tn.wakelni.client.data.model.Review
+import tn.wakelni.client.data.model.SupportCase
 import tn.wakelni.client.data.repository.RestaurantRepository
 
 data class RestaurantsUiState(
@@ -22,6 +24,7 @@ data class MenuUiState(
     val isLoading: Boolean = true,
     val restaurant: Restaurant? = null,
     val menuItems: List<MenuItem> = emptyList(),
+    val reviews: List<Review> = emptyList(),
     val errorMessage: String? = null,
 )
 
@@ -111,6 +114,67 @@ class RestaurantViewModel(application: Application) : AndroidViewModel(applicati
                     },
                 )
             }
+        }
+
+        viewModelScope.launch {
+            repository.observeReviews(restaurantId).collect { result ->
+                result.onSuccess { rev ->
+                    _menuState.value = _menuState.value.copy(reviews = rev)
+                }
+            }
+        }
+    }
+
+    fun toggleFavorite(uid: String, restaurantId: String, currentlyFavorite: Boolean) {
+        viewModelScope.launch {
+            repository.toggleFavoriteRestaurant(uid, restaurantId, !currentlyFavorite)
+        }
+    }
+
+    fun submitReview(
+        orderId: String,
+        restaurantId: String,
+        clientId: String,
+        clientName: String,
+        rating: Int,
+        comment: String,
+        onDone: (Result<String>) -> Unit,
+    ) {
+        viewModelScope.launch {
+            val res = repository.submitReview(
+                Review(
+                    orderId = orderId,
+                    restaurantId = restaurantId,
+                    clientId = clientId,
+                    clientName = clientName,
+                    rating = rating,
+                    comment = comment,
+                ),
+            )
+            onDone(res)
+        }
+    }
+
+    fun submitSupportCase(
+        orderId: String?,
+        restaurantId: String?,
+        reporterUid: String,
+        subject: String,
+        message: String,
+        onDone: (Result<String>) -> Unit,
+    ) {
+        viewModelScope.launch {
+            val res = repository.submitSupportCase(
+                SupportCase(
+                    orderId = orderId,
+                    restaurantId = restaurantId,
+                    reporterUid = reporterUid,
+                    reporterRole = "CLIENT",
+                    subject = subject,
+                    message = message,
+                ),
+            )
+            onDone(res)
         }
     }
 }

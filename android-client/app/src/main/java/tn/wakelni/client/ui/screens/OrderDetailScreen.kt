@@ -56,12 +56,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import tn.wakelni.client.R
+import tn.wakelni.client.data.model.GeoLocation
 import tn.wakelni.client.data.model.Order
 import tn.wakelni.client.data.model.OrderStatus
 import tn.wakelni.client.data.model.OrderTracking
+import tn.wakelni.client.maps.TrackingFreshnessHelper
 import tn.wakelni.client.ui.components.EmptyView
 import tn.wakelni.client.ui.components.ErrorBanner
+import tn.wakelni.client.ui.components.InteractiveMapCard
 import tn.wakelni.client.ui.components.LoadingView
+import tn.wakelni.client.ui.components.MapMarker
 import tn.wakelni.client.ui.components.StatusChip
 import tn.wakelni.client.ui.theme.WakelniSpacing
 import tn.wakelni.client.ui.viewmodel.OrderDetailUiState
@@ -77,6 +81,9 @@ fun OrderDetailScreen(
     uiState: OrderDetailUiState,
     onObserveOrder: (String) -> Unit,
     onCancelOrder: (String) -> Unit,
+    onReorder: (Order) -> Unit = {},
+    onSubmitReview: (order: Order, rating: Int, comment: String) -> Unit = { _, _, _ -> },
+    onSubmitSupport: (order: Order, subject: String, message: String) -> Unit = { _, _, _ -> },
     onBack: () -> Unit,
 ) {
     LaunchedEffect(orderId) {
@@ -84,6 +91,9 @@ fun OrderDetailScreen(
     }
 
     var showCancelDialog by remember { mutableStateOf(false) }
+    var showReviewDialog by remember { mutableStateOf(false) }
+    var showSupportDialog by remember { mutableStateOf(false) }
+    var feedbackBanner by remember { mutableStateOf<String?>(null) }
 
     Scaffold(
         topBar = {
@@ -112,6 +122,23 @@ fun OrderDetailScreen(
                 )
             }
 
+            if (!feedbackBanner.isNullOrBlank()) {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = WakelniSpacing.lg, vertical = WakelniSpacing.xs),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    ),
+                ) {
+                    Text(
+                        text = feedbackBanner!!,
+                        modifier = Modifier.padding(WakelniSpacing.md),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+
             val order = uiState.order
             when {
                 uiState.isLoading && order == null -> LoadingView()
@@ -122,10 +149,94 @@ fun OrderDetailScreen(
                         tracking = uiState.tracking,
                         isCancelling = uiState.isCancelling,
                         onRequestCancel = { showCancelDialog = true },
+                        onReorder = { onReorder(order) },
+                        onOpenReview = { showReviewDialog = true },
+                        onOpenSupport = { showSupportDialog = true },
                     )
                 }
             }
         }
+    }
+
+    val currentOrder = uiState.order
+    if (showReviewDialog && currentOrder != null) {
+        var rating by remember { mutableStateOf(5) }
+        var comment by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showReviewDialog = false },
+            title = { Text("Rate this order") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(WakelniSpacing.sm)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        (1..5).forEach { star ->
+                            TextButton(onClick = { rating = star }) {
+                                Text(if (star <= rating) "★" else "☆", style = MaterialTheme.typography.titleLarge)
+                            }
+                        }
+                    }
+                    androidx.compose.material3.OutlinedTextField(
+                        value = comment,
+                        onValueChange = { comment = it },
+                        label = { Text("Your review (optional)") },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.Button(onClick = {
+                    showReviewDialog = false
+                    onSubmitReview(currentOrder, rating, comment)
+                    feedbackBanner = "Thank you for your verified review!"
+                }) {
+                    Text("Submit")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showReviewDialog = false }) { Text(stringResource(R.string.btn_cancel)) }
+            },
+        )
+    }
+
+    if (showSupportDialog && currentOrder != null) {
+        var subject by remember { mutableStateOf("Order #${currentOrder.id.take(8)} issue") }
+        var message by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showSupportDialog = false },
+            title = { Text("Report an Issue") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(WakelniSpacing.sm)) {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = subject,
+                        onValueChange = { subject = it },
+                        label = { Text("Subject") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    androidx.compose.material3.OutlinedTextField(
+                        value = message,
+                        onValueChange = { message = it },
+                        label = { Text("Describe the issue") },
+                        minLines = 3,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.Button(
+                    enabled = message.isNotBlank(),
+                    onClick = {
+                        showSupportDialog = false
+                        onSubmitSupport(currentOrder, subject, message)
+                        feedbackBanner = "Support ticket submitted. Our team will review it shortly."
+                    },
+                ) {
+                    Text("Send")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSupportDialog = false }) { Text(stringResource(R.string.btn_cancel)) }
+            },
+        )
     }
 
     if (showCancelDialog) {
@@ -161,6 +272,9 @@ private fun OrderDetailBody(
     tracking: OrderTracking?,
     isCancelling: Boolean,
     onRequestCancel: () -> Unit,
+    onReorder: () -> Unit,
+    onOpenReview: () -> Unit,
+    onOpenSupport: () -> Unit,
 ) {
     val parsedStatus = OrderTimelineHelper.parseStatus(order.status)
     val timeline = remember(parsedStatus) { OrderTimelineHelper.buildTimeline(parsedStatus) }
@@ -355,6 +469,48 @@ private fun OrderDetailBody(
                 Text(stringResource(R.string.btn_cancel_order))
             }
         }
+
+        if (!order.rejectionReason.isNullOrBlank() && parsedStatus == OrderStatus.REJECTED) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+            ) {
+                Text(
+                    text = "Rejection reason: ${order.rejectionReason}",
+                    modifier = Modifier.padding(WakelniSpacing.md),
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(WakelniSpacing.sm),
+        ) {
+            if (isTerminal || parsedStatus == OrderStatus.DELIVERED) {
+                androidx.compose.material3.Button(
+                    onClick = onReorder,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text("Reorder")
+                }
+            }
+            if (parsedStatus == OrderStatus.DELIVERED) {
+                OutlinedButton(
+                    onClick = onOpenReview,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text("Rate Order")
+                }
+            }
+        }
+
+        OutlinedButton(
+            onClick = onOpenSupport,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text("Report Issue / Contact Support")
+        }
     }
 }
 
@@ -452,43 +608,44 @@ private fun LiveTrackingCard(
             )
 
             if (hasValidLocation && tracking != null) {
-                val primaryColor = MaterialTheme.colorScheme.primary
-                val secondaryColor = MaterialTheme.colorScheme.secondary
-                val gridColor = MaterialTheme.colorScheme.outlineVariant
+                val nowMs = System.currentTimeMillis()
+                val updatedMs = tracking.updatedAt?.toDate()?.time
+                val isStale = TrackingFreshnessHelper.isStale(updatedMs, nowMs)
+                val ageSec = TrackingFreshnessHelper.ageSeconds(updatedMs, nowMs)
+                val freshnessLabel = when {
+                    ageSec == null -> "Location timestamp unavailable"
+                    isStale -> "Location stale · last updated ${ageSec}s ago"
+                    else -> "Live GPS · updated ${ageSec}s ago"
+                }
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(140.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                ) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val cols = 4
-                        val rows = 3
-                        for (i in 1 until cols) {
-                            val x = size.width * i / cols
-                            drawLine(gridColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1f)
-                        }
-                        for (j in 1 until rows) {
-                            val y = size.height * j / rows
-                            drawLine(gridColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
-                        }
-
-                        val courierPt = Offset(size.width * 0.38f, size.height * 0.55f)
-                        val destPt = Offset(size.width * 0.78f, size.height * 0.35f)
-
-                        drawLine(
-                            color = primaryColor,
-                            start = courierPt,
-                            end = destPt,
-                            strokeWidth = 4f,
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 8f)),
+                val destLoc = order.deliveryAddress.location
+                val markers = buildList {
+                    add(
+                        MapMarker(
+                            id = "courier",
+                            label = "Courier",
+                            location = GeoLocation(lat = tracking.lat, lng = tracking.lng),
+                            colorHex = if (isStale) "#D97706" else "#2563EB",
+                        ),
+                    )
+                    if (destLoc.lat != 0.0 || destLoc.lng != 0.0) {
+                        add(
+                            MapMarker(
+                                id = "destination",
+                                label = order.deliveryAddress.label.ifBlank { "Destination" },
+                                location = destLoc,
+                                colorHex = "#2F7D5B",
+                            ),
                         )
-                        drawCircle(color = primaryColor, radius = 14f, center = courierPt)
-                        drawCircle(color = secondaryColor, radius = 12f, center = destPt)
                     }
                 }
+
+                InteractiveMapCard(
+                    center = GeoLocation(lat = tracking.lat, lng = tracking.lng),
+                    markers = markers,
+                    height = 200.dp,
+                    statusBanner = freshnessLabel,
+                )
 
                 Text(
                     text = String.format(

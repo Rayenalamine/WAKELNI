@@ -32,6 +32,7 @@ data class TrackingServiceState(
     val activeOrderId: String? = null,
     val lastLat: Double? = null,
     val lastLng: Double? = null,
+    val lastUpdateMs: Long? = null,
     val gpsDisabled: Boolean = false,
     val errorMessage: String? = null,
 )
@@ -107,6 +108,7 @@ class CourierLocationService : Service(), LocationListener {
                         activeOrderId = orderId,
                         lastLat = lat,
                         lastLng = lng,
+                        lastUpdateMs = System.currentTimeMillis(),
                         gpsDisabled = false,
                         errorMessage = null,
                     )

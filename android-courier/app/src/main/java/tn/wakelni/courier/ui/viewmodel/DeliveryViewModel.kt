@@ -444,5 +444,11 @@ class DeliveryViewModel(application: Application) : AndroidViewModel(application
                 raw ?: ctx.getString(R.string.error_order_not_ready)
         }
     }
+
+    fun submitSupportCase(subject: String, message: String, onDone: (Result<String>) -> Unit = {}) {
+        viewModelScope.launch {
+            onDone(repository.submitSupportCase(subject, message))
+        }
+    }
 }
 

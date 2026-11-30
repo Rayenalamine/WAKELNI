@@ -22,13 +22,19 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Fastfood
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.foundation.clickable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -36,7 +42,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -63,7 +73,14 @@ fun RestaurantDetailScreen(
     cartState: CartState,
     onLoadMenu: (String) -> Unit,
     onBack: () -> Unit,
-    onAddItem: (restaurantId: String, restaurantName: String, item: MenuItem) -> Unit,
+    onAddItem: (
+        restaurantId: String,
+        restaurantName: String,
+        item: MenuItem,
+        selectedOptions: List<String>,
+        optionPriceDelta: Double,
+        specialInstructions: String,
+    ) -> Unit,
     onIncrement: (String) -> Unit,
     onDecrement: (String) -> Unit,
     onConfirmSwitch: () -> Unit,
@@ -78,6 +95,7 @@ fun RestaurantDetailScreen(
     val grouped = remember(menuState.menuItems) {
         menuState.menuItems.groupBy { it.category.ifBlank { "Menu" } }
     }
+    var selectedDish by remember { mutableStateOf<MenuItem?>(null) }
 
     Scaffold(
         topBar = {
@@ -188,16 +206,155 @@ fun RestaurantDetailScreen(
                                 MenuItemRow(
                                     item = menuItem,
                                     quantityInCart = qtyInCart,
-                                    onAdd = { onAddItem(restaurantId, restaurantName, menuItem) },
+                                    onSelect = { selectedDish = menuItem },
+                                    onAdd = {
+                                        if (menuItem.optionGroups.isNotEmpty()) {
+                                            selectedDish = menuItem
+                                        } else {
+                                            onAddItem(restaurantId, restaurantName, menuItem, emptyList(), 0.0, "")
+                                        }
+                                    },
                                     onIncrement = { onIncrement(menuItem.id) },
                                     onDecrement = { onDecrement(menuItem.id) },
                                 )
+                            }
+                        }
+
+                        if (menuState.reviews.isNotEmpty()) {
+                            item(key = "reviews_header") {
+                                Text(
+                                    text = "Verified Customer Reviews (${menuState.reviews.size})",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    modifier = Modifier.padding(top = WakelniSpacing.md),
+                                )
+                            }
+                            items(menuState.reviews, key = { "rev_${it.id}" }) { review ->
+                                Card(modifier = Modifier.fillMaxWidth()) {
+                                    Column(modifier = Modifier.padding(WakelniSpacing.md)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                        ) {
+                                            Text(review.clientName.ifBlank { "Customer" }, fontWeight = FontWeight.SemiBold)
+                                            Text("${"★".repeat(review.rating.coerceIn(1, 5))}")
+                                        }
+                                        if (review.comment.isNotBlank()) {
+                                            Spacer(modifier = Modifier.height(WakelniSpacing.xs))
+                                            Text(review.comment, style = MaterialTheme.typography.bodyMedium)
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
         }
+    }
+
+    selectedDish?.let { dish ->
+        val selectedByGroup = remember(dish.id) { mutableStateMapOf<String, Set<String>>() }
+        var notes by remember(dish.id) { mutableStateOf("") }
+        val selectedLabels = dish.optionGroups.flatMap { group ->
+            val pickedIds = selectedByGroup[group.id] ?: emptySet()
+            group.options.filter { pickedIds.contains(it.id) }.map { it.name }
+        }
+        val optionDelta = dish.optionGroups.sumOf { group ->
+            val pickedIds = selectedByGroup[group.id] ?: emptySet()
+            group.options.filter { pickedIds.contains(it.id) }.sumOf { it.priceDelta }
+        }
+        val missingRequired = dish.optionGroups.any { group ->
+            group.required && (selectedByGroup[group.id]?.isEmpty() != false)
+        }
+
+        AlertDialog(
+            onDismissRequest = { selectedDish = null },
+            title = { Text(dish.name) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(WakelniSpacing.sm)) {
+                    if (dish.description.isNotBlank()) {
+                        Text(dish.description, style = MaterialTheme.typography.bodyMedium)
+                    }
+                    Text(
+                        text = Validation.formatPriceTnd(dish.price + optionDelta),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    dish.optionGroups.forEach { group ->
+                        HorizontalDivider()
+                        Text(
+                            text = group.name + if (group.required) " (Required)" else "",
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        group.options.forEach { opt ->
+                            val current = selectedByGroup[group.id] ?: emptySet()
+                            val checked = current.contains(opt.id)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        selectedByGroup[group.id] = if (group.maxSelect <= 1) {
+                                            setOf(opt.id)
+                                        } else if (checked) {
+                                            current - opt.id
+                                        } else if (current.size < group.maxSelect) {
+                                            current + opt.id
+                                        } else {
+                                            current
+                                        }
+                                    },
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                if (group.maxSelect <= 1) {
+                                    RadioButton(
+                                        selected = checked,
+                                        onClick = { selectedByGroup[group.id] = setOf(opt.id) },
+                                    )
+                                } else {
+                                    Checkbox(
+                                        checked = checked,
+                                        onCheckedChange = { isChecked ->
+                                            selectedByGroup[group.id] = if (isChecked && current.size < group.maxSelect) {
+                                                current + opt.id
+                                            } else {
+                                                current - opt.id
+                                            }
+                                        },
+                                    )
+                                }
+                                Text(opt.name, modifier = Modifier.weight(1f))
+                                if (opt.priceDelta > 0.0) {
+                                    Text("+${Validation.formatPriceTnd(opt.priceDelta)}")
+                                }
+                            }
+                        }
+                    }
+                    OutlinedTextField(
+                        value = notes,
+                        onValueChange = { notes = it },
+                        label = { Text("Special instructions (optional)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = dish.available && !missingRequired,
+                    onClick = {
+                        onAddItem(restaurantId, restaurantName, dish, selectedLabels, optionDelta, notes)
+                        selectedDish = null
+                    },
+                ) {
+                    Text("Add to Cart")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { selectedDish = null }) {
+                    Text(stringResource(R.string.btn_cancel))
+                }
+            },
+        )
     }
 
     val pending = cartState.pendingSwitch
@@ -232,11 +389,16 @@ fun RestaurantDetailScreen(
 private fun MenuItemRow(
     item: MenuItem,
     quantityInCart: Int,
+    onSelect: () -> Unit,
     onAdd: () -> Unit,
     onIncrement: () -> Unit,
     onDecrement: () -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onSelect),
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

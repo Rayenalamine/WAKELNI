@@ -105,6 +105,20 @@ export async function reviewPartnerApplication(params: {
     updatedAt: serverTimestamp(),
   });
 
+  await addDoc(collection(db, 'auditLogs'), {
+    actorUid: params.reviewerUid,
+    action: `PARTNER_APPLICATION_${params.nextStatus}`,
+    targetType: 'restaurantApplication',
+    targetId: appId,
+    metadata: {
+      restaurantName: params.application.restaurantName,
+      restaurantId: restaurantId ?? null,
+      commissionRate: params.approvedCommissionRate ?? params.application.proposedCommissionRate,
+      reviewNotes: params.reviewNotes ?? '',
+    },
+    createdAt: serverTimestamp(),
+  });
+
   return { restaurantId };
 }
 

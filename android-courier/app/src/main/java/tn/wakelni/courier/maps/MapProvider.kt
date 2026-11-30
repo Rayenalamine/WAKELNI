@@ -1,6 +1,12 @@
 package tn.wakelni.courier.maps
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import tn.wakelni.courier.data.model.GeoLocation
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
 import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -30,6 +36,11 @@ object TrackingFreshnessHelper {
         return (nowMs - lastUpdateMs) > STALE_THRESHOLD_MS
     }
 
+    fun ageSeconds(lastUpdateMs: Long?, nowMs: Long): Long? {
+        if (lastUpdateMs == null || lastUpdateMs <= 0L) return null
+        return ((nowMs - lastUpdateMs).coerceAtLeast(0L)) / 1000L
+    }
+
     fun haversineKm(a: GeoLocation, b: GeoLocation): Double {
         val r = 6371.0
         val dLat = Math.toRadians(b.lat - a.lat)
@@ -49,12 +60,49 @@ class MapboxCourierProvider(private val accessToken: String = "") : MapProvider 
 
     override suspend fun computeRoute(origin: GeoLocation, destination: GeoLocation): RouteResult? {
         if (!isRoutingConfigured()) return null
-        val straightKm = (TrackingFreshnessHelper.haversineKm(origin, destination) * 100.0).roundToInt() / 100.0
-        return RouteResult(
-            distanceKm = straightKm,
-            etaMinutes = ((straightKm / 30.0) * 60.0).roundToInt().coerceAtLeast(3),
-            polyline = listOf(origin, destination),
-        )
+        return withContext(Dispatchers.IO) {
+            runCatching {
+                val tokenEncoded = URLEncoder.encode(accessToken.trim(), "UTF-8")
+                val coords = "${origin.lng},${origin.lat};${destination.lng},${destination.lat}"
+                val url = "https://api.mapbox.com/directions/v5/mapbox/driving/$coords" +
+                    "?geometries=geojson&overview=full&access_token=$tokenEncoded"
+                val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 8_000
+                    readTimeout = 8_000
+                }
+                val body = try {
+                    if (conn.responseCode in 200..299) {
+                        conn.inputStream.bufferedReader().use { it.readText() }
+                    } else {
+                        null
+                    }
+                } finally {
+                    conn.disconnect()
+                } ?: return@runCatching null
+
+                val routes = JSONObject(body).optJSONArray("routes") ?: return@runCatching null
+                if (routes.length() == 0) return@runCatching null
+                val route = routes.getJSONObject(0)
+                val distKm = ((route.optDouble("distance", 0.0) / 1000.0) * 100.0).roundToInt() / 100.0
+                val etaMins = (route.optDouble("duration", 0.0) / 60.0).roundToInt().coerceAtLeast(1)
+                val coordsArray = route.optJSONObject("geometry")?.optJSONArray("coordinates")
+                val polyline = buildList {
+                    if (coordsArray != null) {
+                        for (i in 0 until coordsArray.length()) {
+                            val pt = coordsArray.getJSONArray(i)
+                            if (pt.length() >= 2) {
+                                add(GeoLocation(lat = pt.getDouble(1), lng = pt.getDouble(0)))
+                            }
+                        }
+                    }
+                }
+                RouteResult(
+                    distanceKm = distKm,
+                    etaMinutes = etaMins,
+                    polyline = if (polyline.isEmpty()) listOf(origin, destination) else polyline,
+                )
+            }.getOrNull()
+        }
     }
 }
-

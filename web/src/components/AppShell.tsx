@@ -57,6 +57,7 @@ const RESTAURANT_NAV_ITEMS = [
   { labelKey: 'nav.dashboard', path: '/restaurant', icon: <DashboardIcon /> },
   { labelKey: 'nav.menu', path: '/restaurant/menu', icon: <RestaurantMenuIcon /> },
   { labelKey: 'nav.orders', path: '/restaurant/orders', icon: <ReceiptLongIcon /> },
+  { labelKey: 'Finances & Promos', path: '/restaurant/finances', icon: <AccountBalanceWalletIcon /> },
   { labelKey: 'nav.profile', path: '/restaurant/profile', icon: <StorefrontIcon /> },
 ];
 

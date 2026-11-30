@@ -179,7 +179,13 @@ service cloud.firestore {
         && request.resource.data.subtotal >= 0
         && request.resource.data.deliveryFee is number
         && request.resource.data.deliveryFee >= 0
+        && (!('serviceFee' in request.resource.data) || (request.resource.data.serviceFee is number && request.resource.data.serviceFee >= 0))
+        && (!('discountAmount' in request.resource.data) || (request.resource.data.discountAmount is number && request.resource.data.discountAmount >= 0))
+        && request.resource.data.total is number
+        && request.resource.data.total >= 0
         && request.resource.data.total == request.resource.data.subtotal + request.resource.data.deliveryFee
+          + (('serviceFee' in request.resource.data) ? request.resource.data.serviceFee : 0)
+          - (('discountAmount' in request.resource.data) ? request.resource.data.discountAmount : 0)
         && request.resource.data.statusHistory is list
         && request.resource.data.statusHistory.size() == 1
         && request.resource.data.statusHistory[0].status == 'PLACED'
@@ -188,7 +194,7 @@ service cloud.firestore {
       allow update: if (
         // Restaurant admin transitions: PLACED -> ACCEPTED|REJECTED, ACCEPTED -> PREPARING, PREPARING -> READY
         isRestaurantAdminOf(resource.data.restaurantId)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'statusHistory'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'statusHistory', 'rejectionReason', 'prepTimeMinutes'])
         && isValidStatusHistoryAppend(request.resource.data.status)
         && (
           (resource.data.status == 'PLACED' && request.resource.data.status in ['ACCEPTED', 'REJECTED'])

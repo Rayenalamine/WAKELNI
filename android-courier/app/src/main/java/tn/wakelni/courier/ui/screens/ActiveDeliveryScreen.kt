@@ -50,12 +50,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import tn.wakelni.courier.R
+import tn.wakelni.courier.data.model.GeoLocation
 import tn.wakelni.courier.data.model.Order
 import tn.wakelni.courier.data.model.OrderStatus
+import tn.wakelni.courier.maps.TrackingFreshnessHelper
 import tn.wakelni.courier.service.CourierLocationService
 import tn.wakelni.courier.service.TrackingServiceState
 import tn.wakelni.courier.ui.components.ErrorBanner
+import tn.wakelni.courier.ui.components.InteractiveMapCard
 import tn.wakelni.courier.ui.components.LoadingView
+import tn.wakelni.courier.ui.components.MapMarker
 import tn.wakelni.courier.ui.theme.WakelniSpacing
 import tn.wakelni.courier.ui.viewmodel.ActiveDeliveryUiState
 import tn.wakelni.courier.ui.viewmodel.DeliveryRequestItem
@@ -299,6 +303,14 @@ private fun ActiveDeliveryBody(
                     }
 
                     if (trackingState.isSharing && trackingState.activeOrderId == order.id) {
+                        val nowMs = System.currentTimeMillis()
+                        val isStale = TrackingFreshnessHelper.isStale(trackingState.lastUpdateMs, nowMs)
+                        val ageSec = TrackingFreshnessHelper.ageSeconds(trackingState.lastUpdateMs, nowMs)
+                        val freshnessText = when {
+                            ageSec == null -> "Acquiring GPS fix..."
+                            isStale -> "GPS stale · last fix ${ageSec}s ago"
+                            else -> "Live GPS · updated ${ageSec}s ago"
+                        }
                         val coords = if (trackingState.lastLat != null && trackingState.lastLng != null) {
                             String.format(
                                 Locale.US,
@@ -315,6 +327,34 @@ private fun ActiveDeliveryBody(
                             color = MaterialTheme.colorScheme.secondary,
                             fontWeight = FontWeight.Medium,
                         )
+                        val markers = buildList {
+                            item.restaurant?.location?.let { rLoc ->
+                                if (rLoc.lat != 0.0 || rLoc.lng != 0.0) {
+                                    add(MapMarker("rest", restaurantName, rLoc, "#CF4318"))
+                                }
+                            }
+                            if (order.deliveryAddress.location.lat != 0.0 || order.deliveryAddress.location.lng != 0.0) {
+                                add(MapMarker("dest", destination, order.deliveryAddress.location, "#2F7D5B"))
+                            }
+                            if (trackingState.lastLat != null && trackingState.lastLng != null) {
+                                add(
+                                    MapMarker(
+                                        "courier",
+                                        "You",
+                                        GeoLocation(trackingState.lastLat, trackingState.lastLng),
+                                        if (isStale) "#D97706" else "#2563EB",
+                                    ),
+                                )
+                            }
+                        }
+                        if (markers.isNotEmpty()) {
+                            InteractiveMapCard(
+                                center = markers.last().location,
+                                markers = markers,
+                                height = 190.dp,
+                                statusBanner = freshnessText,
+                            )
+                        }
                         OutlinedButton(
                             onClick = onStopLocationSharing,
                             modifier = Modifier.fillMaxWidth(),

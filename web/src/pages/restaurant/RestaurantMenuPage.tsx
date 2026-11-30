@@ -32,6 +32,7 @@ import { PageHeader } from '../../components/PageHeader';
 import { PriceText } from '../../components/PriceText';
 import { TableSkeleton } from '../../components/TableSkeleton';
 import { useAuth } from '../../contexts/AuthContext';
+import { uploadWakelniMedia } from '../../services/storageService';
 import {
   createMenuItem,
   deleteMenuItem,
@@ -400,6 +401,33 @@ export function RestaurantMenuPage() {
                 value={form.imageUrl}
                 onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
               />
+              {restaurantId && (
+                <Button variant="outlined" component="label" size="small">
+                  Upload Dish Photo (Firebase Storage)
+                  <input
+                    type="file"
+                    hidden
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file || !profile?.id) return;
+                      try {
+                        const ext = file.name.split('.').pop() ?? 'jpg';
+                        const res = await uploadWakelniMedia({
+                          file,
+                          storagePath: `restaurants/${restaurantId}/menu_${Date.now()}.${ext}`,
+                          ownerUid: profile.id,
+                          restaurantId,
+                          kind: 'menuItem',
+                        });
+                        setForm((prev) => ({ ...prev, imageUrl: res.downloadUrl }));
+                      } catch (err) {
+                        setFormError(err instanceof Error ? err.message : 'Image upload failed.');
+                      }
+                    }}
+                  />
+                </Button>
+              )}
               <FormControlLabel
                 control={
                   <Switch

@@ -6,9 +6,12 @@ import {
   Button,
   Chip,
   Divider,
+  FormControlLabel,
+  LinearProgress,
   Paper,
   Skeleton,
   Stack,
+  Switch,
   TextField,
   Typography,
 } from '@mui/material';
@@ -16,20 +19,27 @@ import { AppShell } from '../../components/AppShell';
 import { PageHeader } from '../../components/PageHeader';
 import { useAuth } from '../../contexts/AuthContext';
 import { subscribeToRestaurant, updateRestaurantProfile } from '../../services/restaurantService';
+import { uploadWakelniMedia } from '../../services/storageService';
 import type { Restaurant } from '../../types/models';
 
 /**
- * FR-26: Restaurant profile page.
- * Restaurant admin can edit ONLY phone and openingHours; all other fields are read-only.
+ * Restaurant profile page:
+ * Restaurant admin can manage phone, openingHours, temporary pause/close toggle,
+ * prep time, and logo/cover photos via Firebase Storage.
  */
 export function RestaurantProfilePage() {
   const { t } = useTranslation();
-  const { profile } = useAuth();
+  const { user, profile } = useAuth();
   const restaurantId = profile?.restaurantId;
 
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [phone, setPhone] = useState('');
   const [openingHours, setOpeningHours] = useState('');
+  const [isTemporarilyClosed, setIsTemporarilyClosed] = useState(false);
+  const [prepTimeMinutes, setPrepTimeMinutes] = useState('25');
+  const [logoUrl, setLogoUrl] = useState('');
+  const [coverUrl, setCoverUrl] = useState('');
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -48,6 +58,10 @@ export function RestaurantProfilePage() {
         if (data) {
           setPhone(data.phone);
           setOpeningHours(data.openingHours);
+          setIsTemporarilyClosed(Boolean(data.isTemporarilyClosed));
+          setPrepTimeMinutes(String(data.prepTimeMinutes ?? 25));
+          setLogoUrl(data.logoUrl ?? '');
+          setCoverUrl(data.coverUrl ?? data.imageUrl ?? '');
         }
         setLoading(false);
       },
@@ -59,6 +73,38 @@ export function RestaurantProfilePage() {
 
     return () => unsub();
   }, [restaurantId]);
+
+  const handleImageUpload = async (kind: 'logo' | 'cover', file: File | undefined) => {
+    if (!file || !restaurantId || !user?.uid) return;
+    setError(null);
+    setSuccess(null);
+    try {
+      const ext = file.name.split('.').pop() ?? 'jpg';
+      const uploaded = await uploadWakelniMedia({
+        file,
+        storagePath: `restaurants/${restaurantId}/${kind}_${Date.now()}.${ext}`,
+        ownerUid: user.uid,
+        restaurantId,
+        kind,
+        onProgress: setUploadProgress,
+      });
+      if (kind === 'logo') {
+        setLogoUrl(uploaded.downloadUrl);
+        await updateRestaurantProfile(restaurantId, phone, openingHours, { logoUrl: uploaded.downloadUrl });
+      } else {
+        setCoverUrl(uploaded.downloadUrl);
+        await updateRestaurantProfile(restaurantId, phone, openingHours, {
+          coverUrl: uploaded.downloadUrl,
+          imageUrl: uploaded.downloadUrl,
+        });
+      }
+      setSuccess(`${kind === 'logo' ? 'Logo' : 'Cover photo'} uploaded and saved.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Upload failed.');
+    } finally {
+      setUploadProgress(null);
+    }
+  };
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -78,8 +124,11 @@ export function RestaurantProfilePage() {
 
     setSaving(true);
     try {
-      await updateRestaurantProfile(restaurantId, phone, openingHours);
-      setSuccess('Restaurant contact and opening hours updated.');
+      await updateRestaurantProfile(restaurantId, phone, openingHours, {
+        isTemporarilyClosed,
+        prepTimeMinutes: Number(prepTimeMinutes) || 25,
+      });
+      setSuccess('Restaurant settings updated.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update profile.');
     } finally {
@@ -147,6 +196,60 @@ export function RestaurantProfilePage() {
                     value={openingHours}
                     onChange={(e) => setOpeningHours(e.target.value)}
                   />
+                  <TextField
+                    label="Default Preparation Time (minutes)"
+                    type="number"
+                    fullWidth
+                    value={prepTimeMinutes}
+                    onChange={(e) => setPrepTimeMinutes(e.target.value)}
+                    inputProps={{ min: 5, max: 180 }}
+                  />
+                  <FormControlLabel
+                    control={
+                      <Switch
+                        checked={isTemporarilyClosed}
+                        onChange={(e) => setIsTemporarilyClosed(e.target.checked)}
+                        color="warning"
+                      />
+                    }
+                    label="Temporarily pause incoming orders (Close restaurant)"
+                  />
+
+                  <Divider />
+
+                  {uploadProgress !== null && <LinearProgress variant="determinate" value={uploadProgress} />}
+
+                  <Stack direction="row" spacing={2} alignItems="center">
+                    <Button variant="outlined" component="label">
+                      Upload Logo
+                      <input
+                        type="file"
+                        hidden
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={(e) => handleImageUpload('logo', e.target.files?.[0])}
+                      />
+                    </Button>
+                    {logoUrl && (
+                      <Typography variant="caption" color="success.main">
+                        Logo uploaded
+                      </Typography>
+                    )}
+                    <Button variant="outlined" component="label">
+                      Upload Cover Photo
+                      <input
+                        type="file"
+                        hidden
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={(e) => handleImageUpload('cover', e.target.files?.[0])}
+                      />
+                    </Button>
+                    {coverUrl && (
+                      <Typography variant="caption" color="success.main">
+                        Cover uploaded
+                      </Typography>
+                    )}
+                  </Stack>
+
                   <Button type="submit" variant="contained" disabled={saving}>
                     {saving ? t('common.saving') : t('restaurant.saveChanges')}
                   </Button>

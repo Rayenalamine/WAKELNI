@@ -1,6 +1,12 @@
 package tn.wakelni.client.maps
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import tn.wakelni.client.data.model.GeoLocation
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
 import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -51,6 +57,20 @@ object ServiceAreaValidator {
     }
 }
 
+object TrackingFreshnessHelper {
+    const val STALE_THRESHOLD_MS = 45_000L
+
+    fun isStale(lastUpdateMs: Long?, nowMs: Long): Boolean {
+        if (lastUpdateMs == null || lastUpdateMs <= 0L) return true
+        return (nowMs - lastUpdateMs) > STALE_THRESHOLD_MS
+    }
+
+    fun ageSeconds(lastUpdateMs: Long?, nowMs: Long): Long? {
+        if (lastUpdateMs == null || lastUpdateMs <= 0L) return null
+        return ((nowMs - lastUpdateMs).coerceAtLeast(0L)) / 1000L
+    }
+}
+
 class MapboxMapProvider(private val accessToken: String = "") : MapProvider {
     override val name: String = "Mapbox"
 
@@ -58,22 +78,93 @@ class MapboxMapProvider(private val accessToken: String = "") : MapProvider {
 
     override suspend fun geocode(query: String): List<GeocodeResult> {
         if (!isRoutingConfigured() || query.isBlank()) return emptyList()
-        return emptyList()
+        return withContext(Dispatchers.IO) {
+            runCatching {
+                val encoded = URLEncoder.encode(query.trim(), "UTF-8")
+                val tokenEncoded = URLEncoder.encode(accessToken.trim(), "UTF-8")
+                val url = "https://api.mapbox.com/geocoding/v5/mapbox.places/$encoded.json" +
+                    "?country=tn&proximity=10.8451,33.8076&limit=5&access_token=$tokenEncoded"
+                val body = httpGet(url) ?: return@runCatching emptyList()
+                val features = JSONObject(body).optJSONArray("features") ?: return@runCatching emptyList()
+                buildList {
+                    for (i in 0 until features.length()) {
+                        val f = features.getJSONObject(i)
+                        val center = f.optJSONArray("center") ?: continue
+                        if (center.length() < 2) continue
+                        add(
+                            GeocodeResult(
+                                label = f.optString("place_name"),
+                                location = GeoLocation(lat = center.getDouble(1), lng = center.getDouble(0)),
+                            ),
+                        )
+                    }
+                }
+            }.getOrDefault(emptyList())
+        }
     }
 
     override suspend fun reverseGeocode(location: GeoLocation): String? {
         if (!isRoutingConfigured()) return null
-        return null
+        return withContext(Dispatchers.IO) {
+            runCatching {
+                val tokenEncoded = URLEncoder.encode(accessToken.trim(), "UTF-8")
+                val url = "https://api.mapbox.com/geocoding/v5/mapbox.places/" +
+                    "${location.lng},${location.lat}.json?limit=1&access_token=$tokenEncoded"
+                val body = httpGet(url) ?: return@runCatching null
+                val features = JSONObject(body).optJSONArray("features") ?: return@runCatching null
+                if (features.length() == 0) null else features.getJSONObject(0).optString("place_name").ifBlank { null }
+            }.getOrNull()
+        }
     }
 
     override suspend fun computeRoute(origin: GeoLocation, destination: GeoLocation): RouteResult? {
         if (!isRoutingConfigured()) return null
-        val straightKm = (ServiceAreaValidator.haversineKm(origin, destination) * 100.0).roundToInt() / 100.0
-        return RouteResult(
-            distanceKm = straightKm,
-            etaMinutes = ((straightKm / 30.0) * 60.0).roundToInt().coerceAtLeast(3),
-            polyline = listOf(origin, destination),
-        )
+        return withContext(Dispatchers.IO) {
+            runCatching {
+                val tokenEncoded = URLEncoder.encode(accessToken.trim(), "UTF-8")
+                val coords = "${origin.lng},${origin.lat};${destination.lng},${destination.lat}"
+                val url = "https://api.mapbox.com/directions/v5/mapbox/driving/$coords" +
+                    "?geometries=geojson&overview=full&access_token=$tokenEncoded"
+                val body = httpGet(url) ?: return@runCatching null
+                val routes = JSONObject(body).optJSONArray("routes") ?: return@runCatching null
+                if (routes.length() == 0) return@runCatching null
+                val route = routes.getJSONObject(0)
+                val distKm = ((route.optDouble("distance", 0.0) / 1000.0) * 100.0).roundToInt() / 100.0
+                val etaMins = (route.optDouble("duration", 0.0) / 60.0).roundToInt().coerceAtLeast(1)
+                val coordsArray = route.optJSONObject("geometry")?.optJSONArray("coordinates")
+                val polyline = buildList {
+                    if (coordsArray != null) {
+                        for (i in 0 until coordsArray.length()) {
+                            val pt = coordsArray.getJSONArray(i)
+                            if (pt.length() >= 2) {
+                                add(GeoLocation(lat = pt.getDouble(1), lng = pt.getDouble(0)))
+                            }
+                        }
+                    }
+                }
+                RouteResult(
+                    distanceKm = distKm,
+                    etaMinutes = etaMins,
+                    polyline = if (polyline.isEmpty()) listOf(origin, destination) else polyline,
+                )
+            }.getOrNull()
+        }
+    }
+
+    private fun httpGet(urlStr: String): String? {
+        val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 8_000
+            readTimeout = 8_000
+        }
+        return try {
+            if (conn.responseCode in 200..299) {
+                conn.inputStream.bufferedReader().use { it.readText() }
+            } else {
+                null
+            }
+        } finally {
+            conn.disconnect()
+        }
     }
 }
-

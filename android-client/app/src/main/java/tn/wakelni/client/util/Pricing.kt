@@ -51,6 +51,23 @@ object Pricing {
     }
 
     fun roundTnd(amount: Double): Double = (amount * 1000.0).roundToLong() / 1000.0
+
+    fun calculateDiscount(
+        subtotal: Double,
+        discountType: String,
+        discountValue: Double,
+        minOrderAmount: Double,
+        maxDiscount: Double?,
+    ): Double {
+        if (subtotal < minOrderAmount || discountValue <= 0.0) return 0.0
+        val raw = if (discountType.equals("FIXED", ignoreCase = true)) {
+            discountValue
+        } else {
+            subtotal * (discountValue / 100.0)
+        }
+        val capped = if (maxDiscount != null && maxDiscount > 0.0) minOf(raw, maxDiscount) else raw
+        return roundTnd(minOf(capped, subtotal).coerceAtLeast(0.0))
+    }
 }
 
 data class OrderDraft(
@@ -61,6 +78,9 @@ data class OrderDraft(
     val items: List<OrderItem>,
     val subtotal: Double,
     val deliveryFee: Double,
+    val serviceFee: Double = 0.0,
+    val discountAmount: Double = 0.0,
+    val promoCode: String? = null,
     val distanceKm: Double,
     val total: Double,
     val deliveryAddress: Address,
@@ -78,6 +98,8 @@ enum class OrderValidationError {
     RESTAURANT_INACTIVE,
     UNAVAILABLE_ITEMS,
     MISSING_ADDRESS,
+    OUTSIDE_SERVICE_AREA,
+    BELOW_MIN_ORDER,
 }
 
 /**
@@ -93,6 +115,10 @@ object OrderPayloadBuilder {
         latestMenuById: Map<String, MenuItem>,
         deliveryAddress: Address?,
         settings: DeliverySettings,
+        serviceAreaValid: Boolean = true,
+        minOrderAmount: Double = 0.0,
+        discountAmount: Double = 0.0,
+        promoCode: String? = null,
     ): OrderDraftResult {
         if (cartItems.isEmpty()) {
             return OrderDraftResult.Invalid(OrderValidationError.EMPTY_CART)
@@ -108,6 +134,9 @@ object OrderPayloadBuilder {
         ) {
             return OrderDraftResult.Invalid(OrderValidationError.MISSING_ADDRESS)
         }
+        if (!serviceAreaValid) {
+            return OrderDraftResult.Invalid(OrderValidationError.OUTSIDE_SERVICE_AREA)
+        }
 
         val orderItems = mutableListOf<OrderItem>()
         for (cartItem in cartItems) {
@@ -115,18 +144,26 @@ object OrderPayloadBuilder {
             if (latest == null || !latest.available || cartItem.quantity <= 0) {
                 return OrderDraftResult.Invalid(OrderValidationError.UNAVAILABLE_ITEMS)
             }
+            val unitPrice = Pricing.roundTnd(latest.price + cartItem.optionPriceDelta.coerceAtLeast(0.0))
             orderItems += OrderItem(
                 menuItemId = latest.id,
                 nameSnapshot = latest.name,
-                priceSnapshot = latest.price,
+                priceSnapshot = unitPrice,
                 quantity = cartItem.quantity,
+                selectedOptions = cartItem.selectedOptions,
+                specialInstructions = cartItem.specialInstructions,
             )
         }
 
         val subtotal = Pricing.roundTnd(orderItems.sumOf { it.priceSnapshot * it.quantity })
+        if (minOrderAmount > 0.0 && subtotal < minOrderAmount) {
+            return OrderDraftResult.Invalid(OrderValidationError.BELOW_MIN_ORDER)
+        }
         val distanceKm = Pricing.haversineKm(restaurantLocation, deliveryAddress.location)
         val deliveryFee = Pricing.calculateDeliveryFee(settings.baseFee, settings.pricePerKm, distanceKm)
-        val total = Pricing.roundTnd(subtotal + deliveryFee)
+        val serviceFee = Pricing.roundTnd(subtotal * settings.serviceFeeRate.coerceAtLeast(0.0))
+        val safeDiscount = Pricing.roundTnd(discountAmount.coerceIn(0.0, subtotal))
+        val total = Pricing.roundTnd((subtotal + deliveryFee + serviceFee - safeDiscount).coerceAtLeast(0.0))
 
         return OrderDraftResult.Valid(
             OrderDraft(
@@ -137,6 +174,9 @@ object OrderPayloadBuilder {
                 items = orderItems,
                 subtotal = subtotal,
                 deliveryFee = deliveryFee,
+                serviceFee = serviceFee,
+                discountAmount = safeDiscount,
+                promoCode = promoCode?.takeIf { it.isNotBlank() },
                 distanceKm = distanceKm,
                 total = total,
                 deliveryAddress = deliveryAddress,

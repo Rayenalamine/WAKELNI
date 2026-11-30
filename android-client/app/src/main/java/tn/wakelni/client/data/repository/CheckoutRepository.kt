@@ -12,6 +12,7 @@ import tn.wakelni.client.data.model.DeliverySettings
 import tn.wakelni.client.data.model.MenuItem
 import tn.wakelni.client.data.model.Restaurant
 import tn.wakelni.client.data.model.UserProfile
+import tn.wakelni.client.maps.ServiceAreaValidator
 import tn.wakelni.client.ui.viewmodel.CartItem
 import tn.wakelni.client.util.OrderDraftResult
 import tn.wakelni.client.util.OrderPayloadBuilder
@@ -26,6 +27,8 @@ interface OrderSubmitter {
         restaurantId: String,
         cartItems: List<CartItem>,
         deliveryAddress: Address,
+        discountAmount: Double = 0.0,
+        promoCode: String? = null,
     ): Result<String>
 }
 
@@ -58,6 +61,8 @@ class CheckoutRepository(private val context: Context) : OrderSubmitter {
         restaurantId: String,
         cartItems: List<CartItem>,
         deliveryAddress: Address,
+        discountAmount: Double,
+        promoCode: String?,
     ): Result<String> {
         if (!isConfigured()) return Result.failure(IllegalStateException("Firebase not configured"))
         val authUid = FirebaseAuth.getInstance().currentUser?.uid
@@ -87,12 +92,16 @@ class CheckoutRepository(private val context: Context) : OrderSubmitter {
             val draftResult = OrderPayloadBuilder.buildDraft(
                 client = client,
                 restaurantId = restaurantId,
-                restaurantActive = restaurant?.active == true,
+                restaurantActive = restaurant?.active == true && !restaurant.isTemporarilyClosed,
                 restaurantLocation = restaurant?.location ?: deliveryAddress.location,
                 cartItems = cartItems,
                 latestMenuById = menuById,
                 deliveryAddress = deliveryAddress,
                 settings = settings,
+                serviceAreaValid = ServiceAreaValidator.isInsideDjerbaServiceArea(deliveryAddress.location),
+                minOrderAmount = restaurant?.minOrderAmount ?: 0.0,
+                discountAmount = discountAmount,
+                promoCode = promoCode,
             )
 
             val draft = when (draftResult) {
@@ -112,10 +121,15 @@ class CheckoutRepository(private val context: Context) : OrderSubmitter {
                         "nameSnapshot" to item.nameSnapshot,
                         "priceSnapshot" to item.priceSnapshot,
                         "quantity" to item.quantity,
+                        "selectedOptions" to item.selectedOptions,
+                        "specialInstructions" to item.specialInstructions,
                     )
                 },
                 "subtotal" to draft.subtotal,
                 "deliveryFee" to draft.deliveryFee,
+                "serviceFee" to draft.serviceFee,
+                "discountAmount" to draft.discountAmount,
+                "promoCode" to draft.promoCode,
                 "distanceKm" to draft.distanceKm,
                 "total" to draft.total,
                 "deliveryAddress" to hashMapOf(

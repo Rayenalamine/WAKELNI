@@ -111,9 +111,15 @@ private fun WakelniClientRoot(
 
     NavHost(navController = navController, startDestination = "restaurants") {
         composable("restaurants") {
+            val recentIds = ordersListState.orders.map { it.restaurantId }.distinct().toSet()
             RestaurantsScreen(
                 uiState = restaurantsState,
                 cartItemCount = cartState.totalItemCount,
+                favoriteIds = currentProfile.favoriteRestaurantIds.toSet(),
+                recentRestaurantIds = recentIds,
+                onToggleFavorite = { rId, currentlyFav ->
+                    restaurantViewModel.toggleFavorite(currentProfile.id, rId, currentlyFav)
+                },
                 onRestaurantClick = { r -> navController.navigate("restaurant/${r.id}") },
                 onOpenOrders = { navController.navigate("orders") },
                 onOpenAddresses = { navController.navigate("addresses") },
@@ -139,7 +145,9 @@ private fun WakelniClientRoot(
                 cartState = cartState,
                 onLoadMenu = { id -> restaurantViewModel.loadRestaurantMenu(id) },
                 onBack = { navController.popBackStack() },
-                onAddItem = { rId, rName, item -> cartViewModel.addItem(rId, rName, item) },
+                onAddItem = { rId, rName, item, opts, delta, notes ->
+                    cartViewModel.addItem(rId, rName, item, opts, delta, notes)
+                },
                 onIncrement = { itemId -> cartViewModel.increment(itemId) },
                 onDecrement = { itemId -> cartViewModel.decrement(itemId) },
                 onConfirmSwitch = { cartViewModel.confirmRestaurantSwitch() },
@@ -180,6 +188,8 @@ private fun WakelniClientRoot(
                 restaurantLocation = restLocation,
                 checkoutState = checkoutState,
                 onLoadSettings = { checkoutViewModel.loadSettings() },
+                onApplyPromoCode = { code, rId, sub -> checkoutViewModel.applyPromoCode(code, rId, sub) },
+                onClearPromo = { checkoutViewModel.clearPromo() },
                 onManageAddresses = { navController.navigate("addresses") },
                 onPlaceOrder = {
                     checkoutViewModel.placeOrder(
@@ -217,6 +227,46 @@ private fun WakelniClientRoot(
                 uiState = orderDetailState,
                 onObserveOrder = { ordersViewModel.observeOrderDetail(it) },
                 onCancelOrder = { ordersViewModel.cancelOrder(it) },
+                onReorder = { order ->
+                    val restName = restaurantsState.restaurants
+                        .find { it.id == order.restaurantId }?.name ?: "Restaurant"
+                    val cartItems = order.items.map { oi ->
+                        tn.wakelni.client.ui.viewmodel.CartItem(
+                            menuItem = tn.wakelni.client.data.model.MenuItem(
+                                id = oi.menuItemId,
+                                name = oi.nameSnapshot,
+                                price = oi.priceSnapshot,
+                                available = true,
+                            ),
+                            quantity = oi.quantity,
+                            selectedOptions = oi.selectedOptions,
+                            specialInstructions = oi.specialInstructions,
+                        )
+                    }
+                    cartViewModel.reorder(order.restaurantId, restName, cartItems)
+                    navController.navigate("cart")
+                },
+                onSubmitReview = { order, rating, comment ->
+                    restaurantViewModel.submitReview(
+                        orderId = order.id,
+                        restaurantId = order.restaurantId,
+                        clientId = currentProfile.id,
+                        clientName = currentProfile.name,
+                        rating = rating,
+                        comment = comment,
+                        onDone = {},
+                    )
+                },
+                onSubmitSupport = { order, subject, message ->
+                    restaurantViewModel.submitSupportCase(
+                        orderId = order.id,
+                        restaurantId = order.restaurantId,
+                        reporterUid = currentProfile.id,
+                        subject = subject,
+                        message = message,
+                        onDone = {},
+                    )
+                },
                 onBack = { navController.popBackStack() },
             )
         }

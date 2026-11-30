@@ -18,6 +18,7 @@ import { RestaurantMenuPage } from './pages/restaurant/RestaurantMenuPage';
 import { RestaurantOrdersPage } from './pages/restaurant/RestaurantOrdersPage';
 import { RestaurantOverviewPage } from './pages/restaurant/RestaurantOverviewPage';
 import { RestaurantProfilePage } from './pages/restaurant/RestaurantProfilePage';
+import { RestaurantFinancesPage } from './pages/restaurant/RestaurantFinancesPage';
 
 function RootRedirect() {
   const { user, role, loading } = useAuth();
@@ -151,6 +152,16 @@ export default function App() {
                 <RequireAuth>
                   <RequireRole allowedRoles={['RESTAURANT_ADMIN']}>
                     <RestaurantProfilePage />
+                  </RequireRole>
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/restaurant/finances"
+              element={
+                <RequireAuth>
+                  <RequireRole allowedRoles={['RESTAURANT_ADMIN']}>
+                    <RestaurantFinancesPage />
                   </RequireRole>
                 </RequireAuth>
               }

@@ -41,12 +41,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import tn.wakelni.client.R
 import tn.wakelni.client.data.model.Address
 import tn.wakelni.client.data.model.GeoLocation
+import tn.wakelni.client.maps.ServiceAreaValidator
 import tn.wakelni.client.ui.components.EmptyView
 import tn.wakelni.client.ui.components.ErrorBanner
+import tn.wakelni.client.ui.components.InteractiveMapCard
 import tn.wakelni.client.ui.components.LoadingView
+import tn.wakelni.client.ui.components.MapMarker
 import tn.wakelni.client.ui.theme.WakelniSpacing
 import tn.wakelni.client.ui.viewmodel.AddressUiState
 import tn.wakelni.client.util.Validation
@@ -276,6 +280,34 @@ private fun AddressFormDialog(
                         modifier = Modifier.weight(1f),
                     )
                 }
+                val currentPin = GeoLocation(
+                    lat = latText.toDoubleOrNull() ?: 33.88,
+                    lng = lngText.toDoubleOrNull() ?: 10.86,
+                )
+                val inArea = ServiceAreaValidator.isInsideDjerbaServiceArea(currentPin)
+                InteractiveMapCard(
+                    center = currentPin,
+                    markers = listOf(
+                        MapMarker(
+                            id = "pin",
+                            label = label.ifBlank { "Delivery Pin" },
+                            location = currentPin,
+                            colorHex = if (inArea) "#2F7D5B" else "#B42318",
+                        ),
+                    ),
+                    interactiveSelection = true,
+                    onLocationPicked = { picked ->
+                        latText = String.format(java.util.Locale.US, "%.5f", picked.lat)
+                        lngText = String.format(java.util.Locale.US, "%.5f", picked.lng)
+                        localError = null
+                    },
+                    height = 170.dp,
+                    statusBanner = if (inArea) {
+                        "Tap map to set pin (Inside Djerba service area)"
+                    } else {
+                        "Outside Djerba 25 km service area — tap map to adjust"
+                    },
+                )
             }
         },
         confirmButton = {

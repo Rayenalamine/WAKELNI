@@ -81,6 +81,49 @@ fun DeliveryHistoryScreen(
                         contentPadding = PaddingValues(WakelniSpacing.lg),
                         verticalArrangement = Arrangement.spacedBy(WakelniSpacing.md),
                     ) {
+                        item(key = "earnings_summary") {
+                            val totalPayout = uiState.items.sumOf { it.order.deliveryFee }
+                            val totalCod = uiState.items.sumOf { it.order.total }
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                ),
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(WakelniSpacing.lg),
+                                    verticalArrangement = Arrangement.spacedBy(WakelniSpacing.xs),
+                                ) {
+                                    Text(
+                                        text = "Earnings & COD Breakdown",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                    ) {
+                                        Text("Completed deliveries")
+                                        Text("${uiState.items.size}", fontWeight = FontWeight.SemiBold)
+                                    }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                    ) {
+                                        Text("Delivery fee earnings")
+                                        Text(Validation.formatPriceTnd(totalPayout), fontWeight = FontWeight.SemiBold)
+                                    }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                    ) {
+                                        Text("COD cash collected")
+                                        Text(Validation.formatPriceTnd(totalCod), fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                            }
+                        }
+
                         items(uiState.items, key = { it.order.id }) { item ->
                             HistoryOrderCard(item = item)
                         }
