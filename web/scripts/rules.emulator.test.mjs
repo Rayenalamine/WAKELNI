@@ -442,4 +442,54 @@ describe('Stage 4 Complete Firestore Rules', () => {
     );
     await assertFails(getDoc(doc(client2Db, 'supportCases', 'case1')));
   });
+
+  it('enforces verified DELIVERED-order reviews and prevents unverified or cross-user reviews', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const adminDb = ctx.firestore();
+      await setDoc(doc(adminDb, 'users', 'client1'), { name: 'Client 1', role: 'CLIENT', suspended: false });
+      await setDoc(doc(adminDb, 'users', 'client2'), { name: 'Client 2', role: 'CLIENT', suspended: false });
+      await setDoc(doc(adminDb, 'orders', 'ordPlaced'), {
+        clientId: 'client1',
+        restaurantId: 'rest1',
+        status: 'PLACED',
+      });
+      await setDoc(doc(adminDb, 'orders', 'ordDelivered'), {
+        clientId: 'client1',
+        restaurantId: 'rest1',
+        status: 'DELIVERED',
+      });
+    });
+
+    const client1Db = testEnv.authenticatedContext('client1').firestore();
+    const client2Db = testEnv.authenticatedContext('client2').firestore();
+
+    // Cannot review a PLACED order
+    await assertFails(
+      setDoc(doc(client1Db, 'reviews', 'rev1'), {
+        orderId: 'ordPlaced',
+        restaurantId: 'rest1',
+        clientId: 'client1',
+        rating: 5,
+      }),
+    );
+    // Cannot review another customer's DELIVERED order
+    await assertFails(
+      setDoc(doc(client2Db, 'reviews', 'rev2'), {
+        orderId: 'ordDelivered',
+        restaurantId: 'rest1',
+        clientId: 'client2',
+        rating: 5,
+      }),
+    );
+    // Can review own DELIVERED order for matching restaurant
+    await assertSucceeds(
+      setDoc(doc(client1Db, 'reviews', 'rev3'), {
+        orderId: 'ordDelivered',
+        restaurantId: 'rest1',
+        clientId: 'client1',
+        rating: 5,
+        comment: 'Fresh and fast',
+      }),
+    );
+  });
 });

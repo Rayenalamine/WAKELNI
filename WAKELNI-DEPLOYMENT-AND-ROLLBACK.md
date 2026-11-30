@@ -9,13 +9,8 @@
 ## 1. What Was Deployed in This Mission
 
 Deployed safely on the Spark plan with zero billing changes:
-- **Firebase Hosting (`wakelni-c6fbd.web.app`):** Built `web/dist` (`tsc -b && vite build`) and deployed via `firebase deploy --only hosting,firestore:rules --project wakelni-c6fbd`.
-- **Firestore Security Rules (`firestore.rules`):** Compiled and released to `cloud.firestore` on `wakelni-c6fbd`.
-
-Verified HTTP 200 responses after deployment:
-- `https://wakelni-c6fbd.web.app` -> `200`
-- `https://wakelni-c6fbd.web.app/apply` -> `200`
-- `https://wakelni-c6fbd.web.app/admin` -> `200`
+- **Firebase Hosting (`wakelni-c6fbd.web.app`):** Built `web/dist` (`tsc -b && vite build`) and deployed via `firebase deploy --only hosting --project wakelni-c6fbd` (including `DeliverySettingsPage` Djerba Zones CRUD and `AdminLedgerPage` COD Reconciliation + Support + Audit tabs).
+- **Firestore Security Rules (`firestore.rules`):** Compiled and released to `cloud.firestore` on `wakelni-c6fbd` (including verified `DELIVERED`-order review enforcement).
 
 Not deployed (see [WAKELNI-REMAINING-BLOCKERS.md](WAKELNI-REMAINING-BLOCKERS.md)):
 - `storage.rules` (Firebase Storage bucket not yet initialized on `wakelni-c6fbd`).
@@ -73,4 +68,3 @@ Set-Location ..; firebase deploy --only hosting --project wakelni-c6fbd
 git checkout <previous-commit-sha> -- firestore.rules
 firebase deploy --only firestore:rules --project wakelni-c6fbd
 ```
-
