@@ -86,6 +86,12 @@ class CourierLocationService : Service(), LocationListener {
 
     override fun onLocationChanged(location: Location) {
         val orderId = currentOrderId ?: return
+        if (isMockLocation(location)) {
+            _state.value = _state.value.copy(
+                errorMessage = getString(R.string.error_mock_location_rejected),
+            )
+            return
+        }
         val now = System.currentTimeMillis()
         if (now - lastWriteAtMs < MIN_WRITE_INTERVAL_MS) return
         lastWriteAtMs = now
@@ -237,6 +243,15 @@ class CourierLocationService : Service(), LocationListener {
         fun isAnyLocationProviderEnabled(lm: LocationManager): Boolean {
             return lm.isProviderEnabled(LocationManager.GPS_PROVIDER) ||
                 lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+        }
+
+        @Suppress("DEPRECATION")
+        fun isMockLocation(location: Location): Boolean {
+            return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                location.isMock
+            } else {
+                location.isFromMockProvider
+            }
         }
 
         fun start(context: Context, orderId: String) {

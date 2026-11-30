@@ -107,3 +107,41 @@ Credentials are stored only in git-ignored `web/.test-accounts.local.json` (neve
 - **Remaining Launch Blockers:**
   1. **[P1] Killed-App FCM Push Notifications:** Project is on Spark plan without Cloud Functions; foreground Firestore-listener notifications work while apps are active, while background/killed-app push requires Blaze plan + Cloud Functions.
   2. **[P1] Server-Side Price Verification:** `firestore.rules` checks `total == subtotal + deliveryFee`; server-side menu price validation via Cloud Functions is recommended before public launch.
+
+---
+
+## 8. Final GPS Validation, Server-Side Order Validation & FCM Hardening Audit
+
+### 8.1 GPS Validation (`33.91775, 8.12738` Investigation & Hardening)
+- **Origin of `33.91775, 8.12738`:** Verified directly on physical device `RF8M32MMTFV` via `adb shell settings` and `adb shell dumpsys location`:
+  - `location_mode = 3` (High Accuracy: GPS + Network + Fused enabled).
+  - `mock_location = 0` (Mock locations disabled).
+  - `dumpsys location` confirms `10299/tn.wakelni.courier` acquired its location via the device's real `fused` provider (`min/max interval = 5s/5s`).
+  - The coordinates (`33.91775, 8.12738`) reflect the physical device's real location in Tozeur, Tunisia, while the QA restaurant and delivery address were seeded with Houmt Souk, Djerba coordinates (`33.8758, 10.8575`). They were **not** simulated, mocked, or hardcoded.
+- **Courier Location Service & Permissions (`CourierLocationService.kt`):**
+  - Declared permissions: `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION`, `POST_NOTIFICATIONS`.
+  - Uses `FUSED_PROVIDER` (API 31+) with `GPS_PROVIDER` / `NETWORK_PROVIDER` fallback, `minTimeMs = 5_000L`, `minDistanceM = 15f`, and a `4_000L` ms Firestore write throttle.
+  - **Hardening added:** `CourierLocationService.isMockLocation(location)` (`location.isMock` on API 31+, `location.isFromMockProvider` on API < 31) now rejects simulated/mock GPS updates before writing to `orderTracking/{orderId}`.
+  - Customer tracking verified: `android-client` `OrderRepository.observeOrderTracking` received `{courierId: "ErAF62dh...", lat: 33.9177491, lng: 8.1273805}` in real time.
+
+### 8.2 Server-Side Order Validation & Online Payments Readiness
+- **Current State:**
+  - `CheckoutRepository.kt` re-fetches `restaurants/{restaurantId}`, `menuItems`, and `settings/delivery` from Firestore before computing `OrderPayloadBuilder.buildDraft(...)` (`subtotal`, `deliveryFee`, `total`, active restaurant check, and `available == true` item check).
+  - `firestore.rules` enforces `clientId == auth.uid`, `status == 'PLACED'`, `courierId == null`, `paymentMethod == 'CASH'`, `restaurants/{id}.active == true`, `subtotal >= 0`, `deliveryFee >= 0`, and `total == subtotal + deliveryFee`.
+  - **Gap:** `firestore.rules` cannot iterate dynamic `items` lists to verify each `priceSnapshot` against `menuItems/{id}.price` or recompute `deliveryFee` from `settings/delivery` and Haversine distance.
+- **Recommended Trusted Solution:**
+  - Replace direct client `orders/{id}` creation with a **Firebase Callable Cloud Function (`createOrder`)** (or Cloud Run endpoint) using Firebase Admin SDK to read `restaurants/{id}`, `menuItems/{id}`, and `settings/delivery`, compute `subtotal`, `deliveryFee`, and `total` server-side, and write `orders/{id}` with `allow create: if false;` for direct client writes.
+  - **Billing requirement:** Requires upgrading `wakelni-c6fbd` from **Spark** to **Blaze** (pay-as-you-go; includes 2M Cloud Function invocations/month free tier).
+  - **Online Payment Prerequisites (before enabling card/D17/Flouci payments):**
+    1. Server-side `createOrder` & payment intent initialization (never trust client totals).
+    2. Payment gateway webhook signature verification updating `paymentStatus` server-side (`allow update` locked to Admin SDK).
+    3. Idempotency keys and server-side refund handling on `REJECTED` / `CANCELLED` orders.
+
+### 8.3 FCM Notification Audit & Billing Estimate
+- **Current Behavior:**
+  - **Foreground / active listener:** **Verified working** via real-time Firestore `onSnapshot` -> local `NotificationManager` (`OrderStatusNotifier` in `android-client`, `CourierNotifier` in `android-courier`), respecting Android 13+ `POST_NOTIFICATIONS` and notification channels.
+  - **Background / killed-app push:** `WakelniMessagingService` and `WakelniCourierMessagingService` are implemented and sync `fcmToken` to `users/{uid}`, **but no server-side FCM sender is deployed** because `wakelni-c6fbd` is on the Spark plan without Cloud Functions.
+- **Required Backend Sender:**
+  - Firestore-triggered Cloud Functions (`onDocumentWritten` on `orders/{orderId}`) using Firebase Admin SDK `messaging().send(...)` to dispatch data/notification payloads to `users/{uid}.fcmToken` (for customer status updates `ACCEPTED`, `REJECTED`, `PREPARING`, `READY`, `PICKED_UP`, `DELIVERED`, and for `READY` unassigned orders to online non-suspended `COURIER`s).
+  - **Billing:** FCM delivery itself is free, but deploying Cloud Functions requires **Blaze** plan (pay-as-you-go with generous free tier).
+

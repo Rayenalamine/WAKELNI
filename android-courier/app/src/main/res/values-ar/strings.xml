@@ -122,5 +122,6 @@
     <string name="notif_assigned_update_body">أصبحت حالة الطلب #%1$s الآن %2$s.</string>
     <string name="notif_order_cancelled_title">التوصيل غير متاح</string>
     <string name="notif_order_cancelled_body">تم إلغاء الطلب #%1$s أو إعادة تعيينه.</string>
+    <string name="error_mock_location_rejected">مواقع GPS الوهمية غير مسموح بها.</string>
 </resources>
 

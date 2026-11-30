@@ -122,5 +122,6 @@
     <string name="notif_assigned_update_body">La commande #%1$s est maintenant %2$s.</string>
     <string name="notif_order_cancelled_title">Livraison indisponible</string>
     <string name="notif_order_cancelled_body">La commande #%1$s a été annulée ou réattribuée.</string>
+    <string name="error_mock_location_rejected">Les positions GPS simulées ne sont pas autorisées.</string>
 </resources>
 

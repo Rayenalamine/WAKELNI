@@ -122,5 +122,6 @@
     <string name="notif_assigned_update_body">Order #%1$s status is now %2$s.</string>
     <string name="notif_order_cancelled_title">Delivery Unavailable</string>
     <string name="notif_order_cancelled_body">Order #%1$s was cancelled or reassigned.</string>
+    <string name="error_mock_location_rejected">Simulated/mock GPS locations are not permitted.</string>
 </resources>
 
