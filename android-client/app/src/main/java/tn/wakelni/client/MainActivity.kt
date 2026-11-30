@@ -52,10 +52,10 @@ private fun WakelniClientRoot(
     ordersViewModel: OrdersViewModel = viewModel(),
 ) {
     val authState by authViewModel.uiState.collectAsStateWithLifecycle()
-    val navController = rememberNavController()
 
     val currentProfile = authState.profile
     LaunchedEffect(currentProfile?.id) {
+        restaurantViewModel.bindUser(currentProfile?.id)
         addressViewModel.bindUser(currentProfile?.id)
         ordersViewModel.bindUser(currentProfile?.id)
     }
@@ -66,7 +66,8 @@ private fun WakelniClientRoot(
     }
 
     if (currentProfile == null) {
-        NavHost(navController = navController, startDestination = "login") {
+        val authNavController = rememberNavController()
+        NavHost(navController = authNavController, startDestination = "login") {
             composable("login") {
                 LoginScreen(
                     isBusy = authState.isBusy,
@@ -77,7 +78,7 @@ private fun WakelniClientRoot(
                     onClearMessages = { authViewModel.clearMessages() },
                     onNavigateToRegister = {
                         authViewModel.clearMessages()
-                        navController.navigate("register")
+                        authNavController.navigate("register")
                     },
                 )
             }
@@ -91,7 +92,7 @@ private fun WakelniClientRoot(
                     onClearMessages = { authViewModel.clearMessages() },
                     onNavigateToLogin = {
                         authViewModel.clearMessages()
-                        navController.popBackStack()
+                        authNavController.popBackStack()
                     },
                 )
             }
@@ -99,6 +100,7 @@ private fun WakelniClientRoot(
         return
     }
 
+    val navController = rememberNavController()
     val restaurantsState by restaurantViewModel.restaurantsState.collectAsStateWithLifecycle()
     val menuState by restaurantViewModel.menuState.collectAsStateWithLifecycle()
     val cartState by cartViewModel.cartState.collectAsStateWithLifecycle()
@@ -117,6 +119,9 @@ private fun WakelniClientRoot(
                 onOpenAddresses = { navController.navigate("addresses") },
                 onOpenCart = { navController.navigate("cart") },
                 onSignOut = {
+                    restaurantViewModel.bindUser(null)
+                    addressViewModel.bindUser(null)
+                    ordersViewModel.bindUser(null)
                     cartViewModel.clear()
                     checkoutViewModel.reset()
                     authViewModel.signOut()

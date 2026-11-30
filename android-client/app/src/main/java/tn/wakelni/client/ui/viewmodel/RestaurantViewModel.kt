@@ -13,7 +13,7 @@ import tn.wakelni.client.data.model.Restaurant
 import tn.wakelni.client.data.repository.RestaurantRepository
 
 data class RestaurantsUiState(
-    val isLoading: Boolean = true,
+    val isLoading: Boolean = false,
     val restaurants: List<Restaurant> = emptyList(),
     val errorMessage: String? = null,
 )
@@ -34,11 +34,30 @@ class RestaurantViewModel(application: Application) : AndroidViewModel(applicati
     private val _menuState = MutableStateFlow(MenuUiState())
     val menuState: StateFlow<MenuUiState> = _menuState.asStateFlow()
 
+    private var activeUid: String? = null
+    private var restaurantsListJob: Job? = null
     private var menuJob: Job? = null
     private var restaurantJob: Job? = null
 
-    init {
-        viewModelScope.launch {
+    /**
+     * Subscribes to active restaurants ONLY when an authenticated user is bound.
+     * Prevents unauthenticated startup listeners from failing with PERMISSION_DENIED.
+     */
+    fun bindUser(uid: String?) {
+        if (uid == activeUid) return
+        activeUid = uid
+        restaurantsListJob?.cancel()
+        restaurantJob?.cancel()
+        menuJob?.cancel()
+
+        if (uid == null) {
+            _restaurantsState.value = RestaurantsUiState(isLoading = false)
+            _menuState.value = MenuUiState(isLoading = false)
+            return
+        }
+
+        _restaurantsState.value = RestaurantsUiState(isLoading = true)
+        restaurantsListJob = viewModelScope.launch {
             repository.observeActiveRestaurants().collect { result ->
                 result.fold(
                     onSuccess = { list ->
@@ -61,6 +80,7 @@ class RestaurantViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun loadRestaurantMenu(restaurantId: String) {
+        if (activeUid == null) return
         restaurantJob?.cancel()
         menuJob?.cancel()
         _menuState.value = MenuUiState(isLoading = true)
@@ -94,4 +114,3 @@ class RestaurantViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 }
-

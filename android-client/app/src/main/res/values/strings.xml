@@ -116,5 +116,10 @@
     <string name="btn_open_in_maps">Open in Maps</string>
     <string name="notif_channel_orders">Order Updates</string>
     <string name="notif_order_updated">Order #%1$s is now %2$s</string>
+    <string name="error_invalid_credentials">Invalid email or password. Please check your credentials.</string>
+    <string name="error_email_in_use">An account with this email already exists.</string>
+    <string name="error_network">Network error. Please check your internet connection and try again.</string>
+    <string name="error_account_suspended">Your account has been suspended. Please contact support.</string>
+    <string name="error_generic">Authentication error. Please try again.</string>
 </resources>
 

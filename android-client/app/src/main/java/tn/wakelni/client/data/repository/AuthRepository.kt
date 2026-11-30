@@ -2,9 +2,14 @@ package tn.wakelni.client.data.repository
 
 import android.content.Context
 import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.tasks.await
 import tn.wakelni.client.data.model.UserProfile
 import tn.wakelni.client.data.model.UserRole
@@ -16,14 +21,42 @@ sealed class AuthResult<out T> {
 
 enum class AuthErrorReason {
     FIREBASE_NOT_CONFIGURED,
+    INVALID_CREDENTIALS,
+    EMAIL_ALREADY_IN_USE,
+    NETWORK_ERROR,
     PROFILE_MISSING,
     ROLE_NOT_CLIENT,
+    ACCOUNT_SUSPENDED,
     OTHER,
+}
+
+object ClientAuthValidator {
+    fun validateProfile(profile: UserProfile?): AuthResult<UserProfile> {
+        if (profile == null) {
+            return AuthResult.Error(AuthErrorReason.PROFILE_MISSING)
+        }
+        if (profile.role != UserRole.CLIENT.name) {
+            return AuthResult.Error(AuthErrorReason.ROLE_NOT_CLIENT)
+        }
+        if (profile.suspended) {
+            return AuthResult.Error(AuthErrorReason.ACCOUNT_SUSPENDED)
+        }
+        return AuthResult.Success(profile)
+    }
+
+    fun classifyAuthException(e: Exception): AuthErrorReason = when (e) {
+        is FirebaseAuthInvalidUserException,
+        is FirebaseAuthInvalidCredentialsException,
+        -> AuthErrorReason.INVALID_CREDENTIALS
+        is FirebaseAuthUserCollisionException -> AuthErrorReason.EMAIL_ALREADY_IN_USE
+        is FirebaseNetworkException -> AuthErrorReason.NETWORK_ERROR
+        else -> AuthErrorReason.OTHER
+    }
 }
 
 /**
  * Wraps Firebase Authentication and users/{uid} Firestore profile checks.
- * Enforces CLIENT-only access on the client mobile app.
+ * Enforces CLIENT-only, non-suspended access on the client mobile app.
  */
 class AuthRepository(private val context: Context) {
 
@@ -37,7 +70,11 @@ class AuthRepository(private val context: Context) {
             return AuthResult.Error(AuthErrorReason.FIREBASE_NOT_CONFIGURED)
         }
         val currentUser = auth().currentUser ?: return AuthResult.Success(null)
-        return fetchAndVerifyClientProfile(currentUser.uid)
+        val res = fetchAndVerifyClientProfile(currentUser.uid)
+        if (res is AuthResult.Success && res.data != null) {
+            syncFcmToken(currentUser.uid)
+        }
+        return res
     }
 
     suspend fun signIn(email: String, password: String): AuthResult<UserProfile> {
@@ -50,13 +87,17 @@ class AuthRepository(private val context: Context) {
             when (val profileRes = fetchAndVerifyClientProfile(uid)) {
                 is AuthResult.Success -> {
                     val profile = profileRes.data
-                    if (profile != null) AuthResult.Success(profile)
-                    else AuthResult.Error(AuthErrorReason.PROFILE_MISSING)
+                    if (profile != null) {
+                        syncFcmToken(uid)
+                        AuthResult.Success(profile)
+                    } else {
+                        AuthResult.Error(AuthErrorReason.PROFILE_MISSING)
+                    }
                 }
                 is AuthResult.Error -> profileRes
             }
         } catch (e: Exception) {
-            AuthResult.Error(AuthErrorReason.OTHER, e.localizedMessage)
+            AuthResult.Error(ClientAuthValidator.classifyAuthException(e), e.localizedMessage)
         }
     }
 
@@ -94,9 +135,11 @@ class AuthRepository(private val context: Context) {
                 db().collection("users").document(firebaseUser.uid).set(docData).await()
             } catch (firestoreErr: Exception) {
                 runCatching { firebaseUser.delete().await() }
+                auth().signOut()
                 return AuthResult.Error(AuthErrorReason.OTHER, firestoreErr.localizedMessage)
             }
 
+            syncFcmToken(firebaseUser.uid)
             AuthResult.Success(
                 UserProfile(
                     id = firebaseUser.uid,
@@ -109,7 +152,7 @@ class AuthRepository(private val context: Context) {
                 ),
             )
         } catch (e: Exception) {
-            AuthResult.Error(AuthErrorReason.OTHER, e.localizedMessage)
+            AuthResult.Error(ClientAuthValidator.classifyAuthException(e), e.localizedMessage)
         }
     }
 
@@ -121,12 +164,20 @@ class AuthRepository(private val context: Context) {
             auth().sendPasswordResetEmail(email.trim()).await()
             AuthResult.Success(Unit)
         } catch (e: Exception) {
-            AuthResult.Error(AuthErrorReason.OTHER, e.localizedMessage)
+            AuthResult.Error(ClientAuthValidator.classifyAuthException(e), e.localizedMessage)
         }
     }
 
-    fun signOut() {
+    suspend fun signOut() {
         if (isFirebaseConfigured()) {
+            val uid = auth().currentUser?.uid
+            if (!uid.isNullOrBlank()) {
+                runCatching {
+                    db().collection("users").document(uid)
+                        .update("fcmToken", FieldValue.delete())
+                        .await()
+                }
+            }
             auth().signOut()
         }
     }
@@ -134,24 +185,30 @@ class AuthRepository(private val context: Context) {
     private suspend fun fetchAndVerifyClientProfile(uid: String): AuthResult<UserProfile?> {
         return try {
             val snapshot = db().collection("users").document(uid).get().await()
-            if (!snapshot.exists()) {
-                auth().signOut()
-                return AuthResult.Error(AuthErrorReason.PROFILE_MISSING)
+            val profile = if (snapshot.exists()) {
+                snapshot.toObject(UserProfile::class.java)?.copy(id = snapshot.id)
+            } else {
+                null
             }
-            val profile = snapshot.toObject(UserProfile::class.java)?.copy(id = snapshot.id)
-            if (profile == null) {
-                auth().signOut()
-                return AuthResult.Error(AuthErrorReason.PROFILE_MISSING)
+            when (val validated = ClientAuthValidator.validateProfile(profile)) {
+                is AuthResult.Success -> AuthResult.Success(validated.data)
+                is AuthResult.Error -> {
+                    auth().signOut()
+                    validated
+                }
             }
-            if (profile.role != UserRole.CLIENT.name) {
-                auth().signOut()
-                return AuthResult.Error(AuthErrorReason.ROLE_NOT_CLIENT)
-            }
-            AuthResult.Success(profile)
         } catch (e: Exception) {
             auth().signOut()
-            AuthResult.Error(AuthErrorReason.OTHER, e.localizedMessage)
+            AuthResult.Error(ClientAuthValidator.classifyAuthException(e), e.localizedMessage)
+        }
+    }
+
+    private suspend fun syncFcmToken(uid: String) {
+        runCatching {
+            val token = FirebaseMessaging.getInstance().token.await()
+            if (token.isNotBlank()) {
+                db().collection("users").document(uid).update("fcmToken", token).await()
+            }
         }
     }
 }
-

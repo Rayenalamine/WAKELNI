@@ -104,8 +104,10 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun signOut() {
-        repository.signOut()
         _uiState.value = AuthUiState(isInitializing = false, profile = null)
+        viewModelScope.launch {
+            repository.signOut()
+        }
     }
 
     fun clearMessages() {
@@ -116,9 +118,13 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         val ctx = getApplication<Application>()
         return when (reason) {
             AuthErrorReason.FIREBASE_NOT_CONFIGURED -> ctx.getString(R.string.error_firebase_not_configured)
+            AuthErrorReason.INVALID_CREDENTIALS -> ctx.getString(R.string.error_invalid_credentials)
+            AuthErrorReason.EMAIL_ALREADY_IN_USE -> ctx.getString(R.string.error_email_in_use)
+            AuthErrorReason.NETWORK_ERROR -> ctx.getString(R.string.error_network)
             AuthErrorReason.PROFILE_MISSING -> ctx.getString(R.string.error_profile_missing)
             AuthErrorReason.ROLE_NOT_CLIENT -> ctx.getString(R.string.error_role_not_client)
-            AuthErrorReason.OTHER -> raw ?: "Unexpected error"
+            AuthErrorReason.ACCOUNT_SUSPENDED -> ctx.getString(R.string.error_account_suspended)
+            AuthErrorReason.OTHER -> raw ?: ctx.getString(R.string.error_generic)
         }
     }
 }

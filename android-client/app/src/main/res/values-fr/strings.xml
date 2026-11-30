@@ -116,5 +116,10 @@
     <string name="btn_open_in_maps">Ouvrir dans Maps</string>
     <string name="notif_channel_orders">Mises à jour des commandes</string>
     <string name="notif_order_updated">La commande #%1$s est maintenant : %2$s</string>
+    <string name="error_invalid_credentials">E-mail ou mot de passe invalide. Veuillez vérifier vos identifiants.</string>
+    <string name="error_email_in_use">Un compte avec cet e-mail existe déjà.</string>
+    <string name="error_network">Erreur réseau. Vérifiez votre connexion Internet et réessayez.</string>
+    <string name="error_account_suspended">Votre compte a été suspendu. Veuillez contacter le support.</string>
+    <string name="error_generic">Erreur d\'authentification. Veuillez réessayer.</string>
 </resources>
 

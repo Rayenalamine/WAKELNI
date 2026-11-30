@@ -6,6 +6,7 @@ dist/
 web/dist/
 web/screenshots/
 web/.test-order-state.json
+web/.test-accounts.local.json
 
 # Environment variables (never commit real secrets)
 .env

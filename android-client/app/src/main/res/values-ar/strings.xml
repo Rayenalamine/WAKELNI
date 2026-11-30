@@ -116,5 +116,10 @@
     <string name="btn_open_in_maps">فتح في الخرائط</string>
     <string name="notif_channel_orders">تحديثات الطلبات</string>
     <string name="notif_order_updated">حالة الطلب #%1$s الآن: %2$s</string>
+    <string name="error_invalid_credentials">البريد الإلكتروني أو كلمة المرور غير صحيحة.</string>
+    <string name="error_email_in_use">يوجد حساب مسجل بهذا البريد الإلكتروني بالفعل.</string>
+    <string name="error_network">خطأ في الشبكة. يرجى التحقق من اتصال الإنترنت والمحاولة مرة أخرى.</string>
+    <string name="error_account_suspended">تم تعليق حسابك. يرجى التواصل مع الدعم.</string>
+    <string name="error_generic">حدث خطأ في المصادقة. يرجى المحاولة مرة أخرى.</string>
 </resources>
 
