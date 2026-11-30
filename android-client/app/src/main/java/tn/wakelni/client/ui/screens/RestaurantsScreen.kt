@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Storefront
@@ -60,6 +61,7 @@ fun RestaurantsScreen(
     uiState: RestaurantsUiState,
     cartItemCount: Int,
     onRestaurantClick: (Restaurant) -> Unit,
+    onOpenAddresses: () -> Unit,
     onOpenCart: () -> Unit,
     onSignOut: () -> Unit,
 ) {
@@ -81,6 +83,12 @@ fun RestaurantsScreen(
                 title = { Text(stringResource(R.string.restaurants_title)) },
                 actions = {
                     LanguageSelector()
+                    IconButton(onClick = onOpenAddresses) {
+                        Icon(
+                            imageVector = Icons.Default.LocationOn,
+                            contentDescription = stringResource(R.string.addresses_title),
+                        )
+                    }
                     IconButton(onClick = onOpenCart) {
                         BadgedBox(
                             badge = {

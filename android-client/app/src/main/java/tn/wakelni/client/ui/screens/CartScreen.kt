@@ -47,6 +47,7 @@ fun CartScreen(
     onDecrement: (String) -> Unit,
     onRemove: (String) -> Unit,
     onClear: () -> Unit,
+    onCheckout: () -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -150,8 +151,7 @@ fun CartScreen(
                         Text(stringResource(R.string.cart_clear))
                     }
                     Button(
-                        onClick = {},
-                        enabled = false,
+                        onClick = onCheckout,
                         modifier = Modifier.weight(1f),
                     ) {
                         Text(stringResource(R.string.cart_checkout_c3))

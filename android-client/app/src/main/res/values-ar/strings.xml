@@ -52,10 +52,45 @@
     <string name="cart_empty">سلة التسوق فارغة.</string>
     <string name="cart_subtotal">المجموع الفرعي</string>
     <string name="cart_clear">إفراغ السلة</string>
-    <string name="cart_checkout_c3">إتمام الطلب (المرحلة C3)</string>
+    <string name="cart_checkout_c3">متابعة الطلب</string>
     <string name="cart_switch_title">بدء سلة جديدة؟</string>
     <string name="cart_switch_message">تحتوي سلتك على أصناف من %1$s. هل تريد إفراغها والإضافة من %2$s؟</string>
     <string name="btn_replace_cart">استبدال السلة</string>
     <string name="cart_items_count">%1$d صنف</string>
+
+    <string name="addresses_title">عناوين التوصيل</string>
+    <string name="add_address">إضافة عنوان</string>
+    <string name="edit_address">تعديل العنوان</string>
+    <string name="delete_address">حذف العنوان</string>
+    <string name="delete_address_confirm">هل تريد حذف العنوان \"%1$s\"؟</string>
+    <string name="btn_delete">حذف</string>
+    <string name="btn_save">حفظ</string>
+    <string name="field_label">التسمية (مثل: المنزل، العمل)</string>
+    <string name="field_street">الشارع</string>
+    <string name="field_city">المدينة</string>
+    <string name="field_lat">خط العرض</string>
+    <string name="field_lng">خط الطول</string>
+    <string name="no_addresses">لا توجد عناوين توصيل محفوظة.</string>
+    <string name="selected_badge">محدد</string>
+    <string name="error_address_fields">التسمية والشارع والمدينة مطلوبة.</string>
+    <string name="error_invalid_coords">أدخل إحداثيات صحيحة.</string>
+
+    <string name="checkout_title">إتمام الطلب</string>
+    <string name="delivery_address_section">عنوان التوصيل</string>
+    <string name="choose_address">اختر أو أضف عنوان توصيل</string>
+    <string name="payment_method_label">طريقة الدفع</string>
+    <string name="payment_method_cash">الدفع عند الاستلام (CASH)</string>
+    <string name="delivery_fee_label">رسوم التوصيل</string>
+    <string name="distance_label">المسافة</string>
+    <string name="total_label">الإجمالي</string>
+    <string name="btn_place_order">تأكيد الطلب</string>
+    <string name="placing_order">جاري إرسال الطلب...</string>
+    <string name="order_placed_title">تم إرسال الطلب!</string>
+    <string name="order_placed_message">تم إرسال طلبك #%1$s إلى %2$s.</string>
+    <string name="btn_back_to_restaurants">العودة إلى المطاعم</string>
+    <string name="error_select_address">يرجى اختيار عنوان التوصيل.</string>
+    <string name="error_empty_cart">سلة التسوق فارغة.</string>
+    <string name="error_restaurant_inactive">هذا المطعم غير متاح حالياً.</string>
+    <string name="error_items_unavailable">أحد الأصناف في سلتك لم يعد متاحاً.</string>
 </resources>
 

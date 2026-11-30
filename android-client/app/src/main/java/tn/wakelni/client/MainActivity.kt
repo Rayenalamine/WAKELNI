@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -13,14 +14,18 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import tn.wakelni.client.ui.components.LoadingView
+import tn.wakelni.client.ui.screens.AddressesScreen
 import tn.wakelni.client.ui.screens.CartScreen
+import tn.wakelni.client.ui.screens.CheckoutScreen
 import tn.wakelni.client.ui.screens.LoginScreen
 import tn.wakelni.client.ui.screens.RegisterScreen
 import tn.wakelni.client.ui.screens.RestaurantDetailScreen
 import tn.wakelni.client.ui.screens.RestaurantsScreen
 import tn.wakelni.client.ui.theme.WakelniTheme
+import tn.wakelni.client.ui.viewmodel.AddressViewModel
 import tn.wakelni.client.ui.viewmodel.AuthViewModel
 import tn.wakelni.client.ui.viewmodel.CartViewModel
+import tn.wakelni.client.ui.viewmodel.CheckoutViewModel
 import tn.wakelni.client.ui.viewmodel.RestaurantViewModel
 
 class MainActivity : AppCompatActivity() {
@@ -39,16 +44,23 @@ private fun WakelniClientRoot(
     authViewModel: AuthViewModel = viewModel(),
     restaurantViewModel: RestaurantViewModel = viewModel(),
     cartViewModel: CartViewModel = viewModel(),
+    addressViewModel: AddressViewModel = viewModel(),
+    checkoutViewModel: CheckoutViewModel = viewModel(),
 ) {
     val authState by authViewModel.uiState.collectAsStateWithLifecycle()
     val navController = rememberNavController()
+
+    val currentProfile = authState.profile
+    LaunchedEffect(currentProfile?.id) {
+        addressViewModel.bindUser(currentProfile?.id)
+    }
 
     if (authState.isInitializing) {
         LoadingView()
         return
     }
 
-    if (authState.profile == null) {
+    if (currentProfile == null) {
         NavHost(navController = navController, startDestination = "login") {
             composable("login") {
                 LoginScreen(
@@ -85,6 +97,8 @@ private fun WakelniClientRoot(
     val restaurantsState by restaurantViewModel.restaurantsState.collectAsStateWithLifecycle()
     val menuState by restaurantViewModel.menuState.collectAsStateWithLifecycle()
     val cartState by cartViewModel.cartState.collectAsStateWithLifecycle()
+    val addressState by addressViewModel.uiState.collectAsStateWithLifecycle()
+    val checkoutState by checkoutViewModel.uiState.collectAsStateWithLifecycle()
 
     NavHost(navController = navController, startDestination = "restaurants") {
         composable("restaurants") {
@@ -92,9 +106,11 @@ private fun WakelniClientRoot(
                 uiState = restaurantsState,
                 cartItemCount = cartState.totalItemCount,
                 onRestaurantClick = { r -> navController.navigate("restaurant/${r.id}") },
+                onOpenAddresses = { navController.navigate("addresses") },
                 onOpenCart = { navController.navigate("cart") },
                 onSignOut = {
                     cartViewModel.clear()
+                    checkoutViewModel.reset()
                     authViewModel.signOut()
                 },
             )
@@ -126,6 +142,46 @@ private fun WakelniClientRoot(
                 onDecrement = { itemId -> cartViewModel.decrement(itemId) },
                 onRemove = { itemId -> cartViewModel.remove(itemId) },
                 onClear = { cartViewModel.clear() },
+                onCheckout = {
+                    checkoutViewModel.reset()
+                    navController.navigate("checkout")
+                },
+            )
+        }
+        composable("addresses") {
+            AddressesScreen(
+                uiState = addressState,
+                onBack = { navController.popBackStack() },
+                onSelectAddress = { id -> addressViewModel.selectAddress(id) },
+                onSaveAddress = { addr, onDone -> addressViewModel.saveAddress(addr, onDone) },
+                onDeleteAddress = { id -> addressViewModel.deleteAddress(id) },
+                onClearError = { addressViewModel.clearError() },
+            )
+        }
+        composable("checkout") {
+            val restLocation = restaurantsState.restaurants
+                .find { it.id == cartState.restaurantId }?.location
+            CheckoutScreen(
+                cartState = cartState,
+                selectedAddress = addressState.selectedAddress,
+                restaurantLocation = restLocation,
+                checkoutState = checkoutState,
+                onLoadSettings = { checkoutViewModel.loadSettings() },
+                onManageAddresses = { navController.navigate("addresses") },
+                onPlaceOrder = {
+                    checkoutViewModel.placeOrder(
+                        client = currentProfile,
+                        restaurantId = cartState.restaurantId,
+                        cartItems = cartState.items,
+                        deliveryAddress = addressState.selectedAddress,
+                        onOrderSuccess = { cartViewModel.clear() },
+                    )
+                },
+                onBack = { navController.popBackStack() },
+                onBackToRestaurants = {
+                    checkoutViewModel.reset()
+                    navController.popBackStack("restaurants", inclusive = false)
+                },
             )
         }
     }

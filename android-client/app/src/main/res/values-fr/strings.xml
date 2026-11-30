@@ -52,10 +52,45 @@
     <string name="cart_empty">Votre panier est vide.</string>
     <string name="cart_subtotal">Sous-total</string>
     <string name="cart_clear">Vider le panier</string>
-    <string name="cart_checkout_c3">Commander (Phase C3)</string>
+    <string name="cart_checkout_c3">Passer à la caisse</string>
     <string name="cart_switch_title">Nouveau panier ?</string>
     <string name="cart_switch_message">Votre panier contient des articles de %1$s. Le vider pour ajouter depuis %2$s ?</string>
     <string name="btn_replace_cart">Remplacer</string>
     <string name="cart_items_count">%1$d article(s)</string>
+
+    <string name="addresses_title">Adresses de livraison</string>
+    <string name="add_address">Ajouter une adresse</string>
+    <string name="edit_address">Modifier l\'adresse</string>
+    <string name="delete_address">Supprimer l\'adresse</string>
+    <string name="delete_address_confirm">Supprimer l\'adresse « %1$s » ?</string>
+    <string name="btn_delete">Supprimer</string>
+    <string name="btn_save">Enregistrer</string>
+    <string name="field_label">Libellé (ex. Maison, Travail)</string>
+    <string name="field_street">Rue</string>
+    <string name="field_city">Ville</string>
+    <string name="field_lat">Latitude</string>
+    <string name="field_lng">Longitude</string>
+    <string name="no_addresses">Aucune adresse enregistrée.</string>
+    <string name="selected_badge">Sélectionnée</string>
+    <string name="error_address_fields">Le libellé, la rue et la ville sont requis.</string>
+    <string name="error_invalid_coords">Saisissez des coordonnées valides (lat -90..90, lng -180..180).</string>
+
+    <string name="checkout_title">Paiement &amp; Commande</string>
+    <string name="delivery_address_section">Adresse de livraison</string>
+    <string name="choose_address">Sélectionner ou ajouter une adresse</string>
+    <string name="payment_method_label">Mode de paiement</string>
+    <string name="payment_method_cash">Paiement à la livraison (CASH)</string>
+    <string name="delivery_fee_label">Frais de livraison</string>
+    <string name="distance_label">Distance</string>
+    <string name="total_label">Total</string>
+    <string name="btn_place_order">Commander</string>
+    <string name="placing_order">Envoi en cours...</string>
+    <string name="order_placed_title">Commande envoyée !</string>
+    <string name="order_placed_message">Votre commande #%1$s a été envoyée à %2$s.</string>
+    <string name="btn_back_to_restaurants">Retour aux restaurants</string>
+    <string name="error_select_address">Veuillez sélectionner une adresse de livraison.</string>
+    <string name="error_empty_cart">Votre panier est vide.</string>
+    <string name="error_restaurant_inactive">Ce restaurant est actuellement indisponible.</string>
+    <string name="error_items_unavailable">Un ou plusieurs plats de votre panier ne sont plus disponibles.</string>
 </resources>
 

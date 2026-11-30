@@ -14,9 +14,15 @@ object Validation {
 
     fun isNonBlank(value: String): Boolean = value.trim().isNotEmpty()
 
+    fun isValidLatitude(lat: Double): Boolean = lat.isFinite() && lat in -90.0..90.0
+
+    fun isValidLongitude(lng: Double): Boolean = lng.isFinite() && lng in -180.0..180.0
+
+    fun isValidAddressFields(label: String, street: String, city: String): Boolean =
+        isNonBlank(label) && isNonBlank(street) && isNonBlank(city)
+
     fun formatPriceTnd(amount: Double): String {
         val safe = if (amount.isFinite()) amount else 0.0
         return String.format(Locale.US, "%.3f TND", safe)
     }
 }
-

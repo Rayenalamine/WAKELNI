@@ -52,10 +52,45 @@
     <string name="cart_empty">Your cart is empty.</string>
     <string name="cart_subtotal">Subtotal</string>
     <string name="cart_clear">Clear Cart</string>
-    <string name="cart_checkout_c3">Checkout (Phase C3)</string>
+    <string name="cart_checkout_c3">Proceed to Checkout</string>
     <string name="cart_switch_title">Start a new cart?</string>
     <string name="cart_switch_message">Your cart contains items from %1$s. Clear it and add items from %2$s?</string>
     <string name="btn_replace_cart">Replace Cart</string>
     <string name="cart_items_count">%1$d item(s)</string>
+
+    <string name="addresses_title">Delivery Addresses</string>
+    <string name="add_address">Add Address</string>
+    <string name="edit_address">Edit Address</string>
+    <string name="delete_address">Delete Address</string>
+    <string name="delete_address_confirm">Delete address \"%1$s\"?</string>
+    <string name="btn_delete">Delete</string>
+    <string name="btn_save">Save</string>
+    <string name="field_label">Label (e.g. Home, Work)</string>
+    <string name="field_street">Street</string>
+    <string name="field_city">City</string>
+    <string name="field_lat">Latitude</string>
+    <string name="field_lng">Longitude</string>
+    <string name="no_addresses">No saved delivery addresses yet.</string>
+    <string name="selected_badge">Selected</string>
+    <string name="error_address_fields">Label, street, and city are required.</string>
+    <string name="error_invalid_coords">Enter valid coordinates (lat -90..90, lng -180..180).</string>
+
+    <string name="checkout_title">Checkout</string>
+    <string name="delivery_address_section">Delivery Address</string>
+    <string name="choose_address">Select or add a delivery address</string>
+    <string name="payment_method_label">Payment Method</string>
+    <string name="payment_method_cash">Cash on Delivery (CASH)</string>
+    <string name="delivery_fee_label">Delivery Fee</string>
+    <string name="distance_label">Distance</string>
+    <string name="total_label">Total</string>
+    <string name="btn_place_order">Place Order</string>
+    <string name="placing_order">Placing Order...</string>
+    <string name="order_placed_title">Order Placed!</string>
+    <string name="order_placed_message">Your order #%1$s has been sent to %2$s.</string>
+    <string name="btn_back_to_restaurants">Back to Restaurants</string>
+    <string name="error_select_address">Please select a delivery address.</string>
+    <string name="error_empty_cart">Your cart is empty.</string>
+    <string name="error_restaurant_inactive">This restaurant is currently unavailable.</string>
+    <string name="error_items_unavailable">One or more items in your cart are no longer available.</string>
 </resources>
 
