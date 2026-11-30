@@ -112,7 +112,15 @@ service cloud.firestore {
 
       allow update: if isSuperAdmin() || (
         isRestaurantAdminOf(restaurantId)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phone', 'openingHours'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'phone',
+          'openingHours',
+          'isTemporarilyClosed',
+          'prepTimeMinutes',
+          'logoUrl',
+          'coverUrl',
+          'imageUrl'
+        ])
       );
 
       // Menu items subcollection.
@@ -232,6 +240,84 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/orders/$(orderId))
         && get(/databases/$(database)/documents/orders/$(orderId)).data.courierId == request.auth.uid
         && get(/databases/$(database)/documents/orders/$(orderId)).data.status in ['READY', 'PICKED_UP'];
+    }
+
+    // Partner onboarding applications
+    match /restaurantApplications/{appId} {
+      allow read: if isSignedIn() && (resource.data.applicantUid == request.auth.uid || isSuperAdmin());
+
+      allow create: if isSignedIn()
+        && request.resource.data.applicantUid == request.auth.uid
+        && request.resource.data.status in ['DRAFT', 'SUBMITTED']
+        && request.resource.data.termsAccepted is bool;
+
+      allow update: if isSuperAdmin() || (
+        isSignedIn()
+        && resource.data.applicantUid == request.auth.uid
+        && resource.data.status in ['DRAFT', 'NEEDS_INFORMATION']
+        && request.resource.data.status in ['DRAFT', 'SUBMITTED']
+        && request.resource.data.applicantUid == resource.data.applicantUid
+      );
+
+      allow delete: if isSuperAdmin();
+    }
+
+    // Djerba restaurant prospecting leads (Super Admin only; never public)
+    match /restaurantLeads/{leadId} {
+      allow read, write: if isSuperAdmin();
+    }
+
+    // Delivery zones around Djerba
+    match /deliveryZones/{zoneId} {
+      allow read: if isSignedIn();
+      allow write: if isSuperAdmin();
+    }
+
+    // Promotions & promo codes
+    match /promotions/{promoId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isSuperAdmin() || (
+        request.resource.data.restaurantId is string
+        && isRestaurantAdminOf(request.resource.data.restaurantId)
+      );
+    }
+
+    // Customer ratings & reviews
+    match /reviews/{reviewId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.clientId == request.auth.uid
+        && request.resource.data.rating is number
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5;
+      allow update, delete: if isSuperAdmin();
+    }
+
+    // Support & dispute cases
+    match /supportCases/{caseId} {
+      allow read: if isSignedIn() && (resource.data.reporterUid == request.auth.uid || isSuperAdmin());
+      allow create: if isSignedIn()
+        && request.resource.data.reporterUid == request.auth.uid
+        && request.resource.data.status == 'OPEN';
+      allow update, delete: if isSuperAdmin();
+    }
+
+    // Financial ledger & audit logs (server/Super Admin writes only)
+    match /financialLedger/{entryId} {
+      allow read: if isSuperAdmin()
+        || (resource.data.restaurantId is string && isRestaurantAdminOf(resource.data.restaurantId))
+        || (isNonSuspendedCourier() && resource.data.courierId == request.auth.uid);
+      allow write: if isSuperAdmin();
+    }
+
+    match /auditLogs/{logId} {
+      allow read, write: if isSuperAdmin();
+    }
+
+    match /mediaAssets/{assetId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.ownerUid == request.auth.uid;
+      allow delete: if isSuperAdmin() || (isSignedIn() && resource.data.ownerUid == request.auth.uid);
     }
   }
 }

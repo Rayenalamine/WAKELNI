@@ -7,6 +7,9 @@ import { NotFoundPage } from './pages/NotFoundPage';
 import { UnauthorizedPage } from './pages/UnauthorizedPage';
 import { AdminOrdersPage } from './pages/admin/AdminOrdersPage';
 import { AdminOverviewPage } from './pages/admin/AdminOverviewPage';
+import { AdminApplicationsPage } from './pages/admin/AdminApplicationsPage';
+import { AdminLedgerPage } from './pages/admin/AdminLedgerPage';
+import { PartnerApplyPage } from './pages/PartnerApplyPage';
 import { CouriersPage } from './pages/admin/CouriersPage';
 import { DeliverySettingsPage } from './pages/admin/DeliverySettingsPage';
 import { RestaurantsPage } from './pages/admin/RestaurantsPage';
@@ -35,6 +38,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<RootRedirect />} />
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/apply" element={<PartnerApplyPage />} />
 
             {import.meta.env.DEV && (
               <Route path="/dev/styleguide" element={<StyleguidePage />} />
@@ -86,6 +90,26 @@ export default function App() {
                 <RequireAuth>
                   <RequireRole allowedRoles={['SUPER_ADMIN']}>
                     <AdminOrdersPage />
+                  </RequireRole>
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/admin/applications"
+              element={
+                <RequireAuth>
+                  <RequireRole allowedRoles={['SUPER_ADMIN']}>
+                    <AdminApplicationsPage />
+                  </RequireRole>
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/admin/ledger"
+              element={
+                <RequireAuth>
+                  <RequireRole allowedRoles={['SUPER_ADMIN']}>
+                    <AdminLedgerPage />
                   </RequireRole>
                 </RequireAuth>
               }

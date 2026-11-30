@@ -387,4 +387,59 @@ describe('Stage 4 Complete Firestore Rules', () => {
       }),
     );
   });
+
+  it('enforces marketplace partner onboarding, leads isolation, and ledger rules', async () => {
+    const superDb = testEnv.authenticatedContext('super1').firestore();
+    const client1Db = testEnv.authenticatedContext('client1').firestore();
+    const client2Db = testEnv.authenticatedContext('client2').firestore();
+
+    // Applicant can submit own partner application, but cannot self-approve
+    await assertSucceeds(
+      setDoc(doc(client1Db, 'restaurantApplications', 'app1'), {
+        applicantUid: 'client1',
+        restaurantName: 'New Partner',
+        status: 'SUBMITTED',
+        termsAccepted: true,
+      }),
+    );
+    await assertFails(
+      setDoc(doc(client1Db, 'restaurantApplications', 'app2'), {
+        applicantUid: 'client1',
+        restaurantName: 'Self Approved',
+        status: 'APPROVED',
+        termsAccepted: true,
+      }),
+    );
+    await assertFails(getDoc(doc(client2Db, 'restaurantApplications', 'app1')));
+
+    // Restaurant leads are strictly Super Admin only
+    await assertSucceeds(
+      setDoc(doc(superDb, 'restaurantLeads', 'lead1'), {
+        businessName: 'Essofra Restaurant',
+        status: 'PROSPECT',
+        isPartner: false,
+        orderingEnabled: false,
+      }),
+    );
+    await assertFails(getDoc(doc(client1Db, 'restaurantLeads', 'lead1')));
+
+    // Financial ledger is write-protected from clients
+    await assertFails(
+      setDoc(doc(client1Db, 'financialLedger', 'f1'), {
+        orderId: 'o1',
+        restaurantId: 'rest1',
+        customerTotal: 50,
+      }),
+    );
+
+    // Support cases: client can open own case, cannot read other's case
+    await assertSucceeds(
+      setDoc(doc(client1Db, 'supportCases', 'case1'), {
+        reporterUid: 'client1',
+        status: 'OPEN',
+        description: 'Missing item',
+      }),
+    );
+    await assertFails(getDoc(doc(client2Db, 'supportCases', 'case1')));
+  });
 });

@@ -1,0 +1,64 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidImageUpload() {
+      return request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)');
+    }
+
+    function isValidDocOrImageUpload() {
+      return request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 8 * 1024 * 1024
+        && (
+          request.resource.contentType.matches('image/(jpeg|png|webp)')
+          || request.resource.contentType == 'application/pdf'
+        );
+    }
+
+    // Restaurant logos, covers, menu item photos, and gallery images
+    match /restaurants/{restaurantId}/{allPaths=**} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn()
+        && isValidImageUpload()
+        && firestore.exists(/databases/(default)/documents/users/$(request.auth.uid))
+        && (
+          firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'SUPER_ADMIN'
+          || (
+            firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'RESTAURANT_ADMIN'
+            && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.restaurantId == restaurantId
+          )
+        );
+      allow delete: if isSignedIn()
+        && firestore.exists(/databases/(default)/documents/users/$(request.auth.uid))
+        && (
+          firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'SUPER_ADMIN'
+          || (
+            firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'RESTAURANT_ADMIN'
+            && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.restaurantId == restaurantId
+          )
+        );
+    }
+
+    // Partner onboarding applications (owner uploads logo, cover, menu samples, verification docs)
+    match /applications/{applicantUid}/{allPaths=**} {
+      allow read: if isSignedIn() && (
+        request.auth.uid == applicantUid
+        || (
+          firestore.exists(/databases/(default)/documents/users/$(request.auth.uid))
+          && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'SUPER_ADMIN'
+        )
+      );
+      allow write: if isSignedIn() && request.auth.uid == applicantUid && isValidDocOrImageUpload();
+      allow delete: if isSignedIn() && request.auth.uid == applicantUid;
+    }
+  }
+}
+

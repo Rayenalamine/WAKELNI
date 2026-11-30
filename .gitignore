@@ -42,3 +42,6 @@ android-courier/.gradle/
 android-courier/build/
 android-courier/app/build/
 
+# Firebase Functions build output
+functions/lib/
+

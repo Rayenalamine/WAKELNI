@@ -27,6 +27,8 @@ import MenuIcon from '@mui/icons-material/Menu';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
 import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
 import StorefrontIcon from '@mui/icons-material/Storefront';
+import AssignmentTurnedInIcon from '@mui/icons-material/AssignmentTurnedIn';
+import AccountBalanceWalletIcon from '@mui/icons-material/AccountBalanceWallet';
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../contexts/AuthContext';
@@ -44,6 +46,8 @@ interface AppShellProps {
 const ADMIN_NAV_ITEMS = [
   { labelKey: 'nav.overview', path: '/admin', icon: <DashboardIcon /> },
   { labelKey: 'nav.restaurants', path: '/admin/restaurants', icon: <StorefrontIcon /> },
+  { labelKey: 'Onboarding', path: '/admin/applications', icon: <AssignmentTurnedInIcon /> },
+  { labelKey: 'Ledger', path: '/admin/ledger', icon: <AccountBalanceWalletIcon /> },
   { labelKey: 'nav.deliveryFee', path: '/admin/settings', icon: <LocalShippingIcon /> },
   { labelKey: 'nav.couriers', path: '/admin/couriers', icon: <DeliveryDiningIcon /> },
   { labelKey: 'nav.orders', path: '/admin/orders', icon: <ReceiptLongIcon /> },

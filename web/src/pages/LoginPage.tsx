@@ -239,6 +239,12 @@ export function LoginPage() {
               >
                 {submitting ? t('login.signingIn') : t('login.signIn')}
               </Button>
+
+              <Box sx={{ textAlign: 'center', mt: 2 }}>
+                <Link href="/apply" variant="body2">
+                  Become a Wakelni Partner
+                </Link>
+              </Box>
             </Box>
           </CardContent>
         </Card>
