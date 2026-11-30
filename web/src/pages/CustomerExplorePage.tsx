@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   Box,
@@ -21,6 +21,7 @@ import { Link as RouterLink } from 'react-router-dom';
 import { BrandLogo } from '../components/BrandLogo';
 import { InteractiveMap } from '../components/InteractiveMap';
 import { PriceText } from '../components/PriceText';
+import { defaultMapProvider, type RouteResult } from '../services/mapProvider';
 import {
   BABA_SLIM_BURGER_MENU,
   BABA_SLIM_LOCATIONS,
@@ -40,9 +41,21 @@ export function CustomerExplorePage() {
   const [category, setCategory] = useState('ALL');
   const [cart, setCart] = useState<Array<{ item: VerifiedMenuItemSeed; qty: number }>>([]);
   const [qaOrderPlaced, setQaOrderPlaced] = useState<string | null>(null);
+  const [customerPin, setCustomerPin] = useState({ lat: 33.88, lng: 10.86 });
+  const [route, setRoute] = useState<RouteResult | null>(null);
 
   const selectedRestaurant =
     BABA_SLIM_LOCATIONS.find((r) => r.id === selectedRestId) ?? BABA_SLIM_LOCATIONS[0];
+
+  useEffect(() => {
+    let active = true;
+    defaultMapProvider.computeRoute(selectedRestaurant.location, customerPin).then((res) => {
+      if (active) setRoute(res);
+    });
+    return () => {
+      active = false;
+    };
+  }, [selectedRestaurant, customerPin]);
 
   const menu = useMemo(
     () => (selectedRestaurant.menuType === 'PIZZA' ? BABA_SLIM_PIZZA_MENU : BABA_SLIM_BURGER_MENU),
@@ -110,17 +123,32 @@ export function CustomerExplorePage() {
 
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '2fr 1fr' }, gap: 3 }}>
           <Stack spacing={3}>
-            {/* Interactive Map of Djerba Locations */}
+            {/* Interactive Map of Djerba Locations + Road Route */}
             <Card>
               <CardContent>
-                <Typography variant="h2" sx={{ mb: 1.5 }}>
-                  Djerba & Zarzis Map ({selectedRestaurant.name})
-                </Typography>
+                <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, mb: 1.5, gap: 1 }}>
+                  <Typography variant="h2">
+                    Djerba & Zarzis Map ({selectedRestaurant.name})
+                  </Typography>
+                  <Chip
+                    size="small"
+                    color={route ? 'success' : 'default'}
+                    label={
+                      route
+                        ? `OSRM Road Route: ${route.distanceKm} km · ~${route.etaMinutes} min`
+                        : 'Tap map to move QA customer pin (routing unavailable)'
+                    }
+                  />
+                </Stack>
                 <InteractiveMap
                   center={selectedRestaurant.location}
                   marker={selectedRestaurant.location}
+                  secondaryMarker={customerPin}
+                  polyline={route?.polyline ?? []}
+                  interactiveSelect
+                  onSelectLocation={(loc) => setCustomerPin(loc)}
                   zoom={12}
-                  height={240}
+                  height={250}
                 />
               </CardContent>
             </Card>
@@ -203,8 +231,19 @@ export function CustomerExplorePage() {
                           </Box>
                           <PriceText amount={item.price} sx={{ color: 'primary.main', flexShrink: 0 }} />
                         </Stack>
-                        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mt: 1.5 }}>
-                          <Chip label={item.category} size="small" variant="outlined" />
+                        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mt: 1.5, flexWrap: 'wrap', gap: 1 }}>
+                          <Stack direction="row" spacing={0.5} sx={{ flexWrap: 'wrap', gap: 0.5 }}>
+                            <Chip label={item.category} size="small" variant="outlined" />
+                            {item.priceConflict && (
+                              <Chip
+                                label="Price unconfirmed on babaslim.com"
+                                size="small"
+                                color="warning"
+                                variant="outlined"
+                                title={item.priceNote ?? 'Official site omits price; QA reference price shown'}
+                              />
+                            )}
+                          </Stack>
                           <Button size="small" variant="contained" onClick={() => addToCart(item)}>
                             Add
                           </Button>

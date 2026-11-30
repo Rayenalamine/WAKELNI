@@ -60,6 +60,8 @@ import tn.wakelni.client.data.model.GeoLocation
 import tn.wakelni.client.data.model.Order
 import tn.wakelni.client.data.model.OrderStatus
 import tn.wakelni.client.data.model.OrderTracking
+import tn.wakelni.client.maps.OsrmMapProvider
+import tn.wakelni.client.maps.RouteResult
 import tn.wakelni.client.maps.TrackingFreshnessHelper
 import tn.wakelni.client.ui.components.EmptyView
 import tn.wakelni.client.ui.components.ErrorBanner
@@ -619,12 +621,20 @@ private fun LiveTrackingCard(
                 }
 
                 val destLoc = order.deliveryAddress.location
+                val courierLoc = GeoLocation(lat = tracking.lat, lng = tracking.lng)
+                var routeResult by remember { mutableStateOf<RouteResult?>(null) }
+                LaunchedEffect(tracking.lat, tracking.lng, destLoc.lat, destLoc.lng) {
+                    if (destLoc.lat != 0.0 || destLoc.lng != 0.0) {
+                        routeResult = OsrmMapProvider().computeRoute(courierLoc, destLoc)
+                    }
+                }
+                val routeSummary = routeResult?.let { " · Road ${it.distanceKm} km (~${it.etaMinutes} min)" } ?: ""
                 val markers = buildList {
                     add(
                         MapMarker(
                             id = "courier",
                             label = "Courier",
-                            location = GeoLocation(lat = tracking.lat, lng = tracking.lng),
+                            location = courierLoc,
                             colorHex = if (isStale) "#D97706" else "#2563EB",
                         ),
                     )
@@ -641,10 +651,11 @@ private fun LiveTrackingCard(
                 }
 
                 InteractiveMapCard(
-                    center = GeoLocation(lat = tracking.lat, lng = tracking.lng),
+                    center = courierLoc,
                     markers = markers,
+                    polyline = routeResult?.polyline ?: emptyList(),
                     height = 200.dp,
-                    statusBanner = freshnessLabel,
+                    statusBanner = "$freshnessLabel$routeSummary",
                 )
 
                 Text(

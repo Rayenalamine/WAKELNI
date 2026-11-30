@@ -125,5 +125,54 @@ export class MapboxMapProvider implements MapProvider {
   }
 }
 
-export const defaultMapProvider: MapProvider = new MapboxMapProvider();
+export class OsrmMapProvider implements MapProvider {
+  readonly name = 'OSRM (OpenStreetMap)';
+  private readonly baseUrl: string;
+
+  constructor(baseUrl = 'https://router.project-osrm.org') {
+    this.baseUrl = baseUrl.replace(/\/+$/, '');
+  }
+
+  isRoutingConfigured(): boolean {
+    return true;
+  }
+
+  async geocode(): Promise<GeocodeResult[]> {
+    return [];
+  }
+
+  async reverseGeocode(): Promise<string | null> {
+    return null;
+  }
+
+  async computeRoute(origin: GeoLocation, destination: GeoLocation): Promise<RouteResult | null> {
+    try {
+      const coords = `${origin.lng},${origin.lat};${destination.lng},${destination.lat}`;
+      const url = `${this.baseUrl}/route/v1/driving/${coords}?overview=full&geometries=geojson`;
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      const data = (await res.json()) as {
+        routes?: Array<{
+          distance: number;
+          duration: number;
+          geometry?: { coordinates?: Array<[number, number]> };
+        }>;
+      };
+      const route = data.routes?.[0];
+      if (!route) return null;
+      return {
+        distanceKm: Math.round((route.distance / 1000) * 100) / 100,
+        etaMinutes: Math.max(1, Math.round(route.duration / 60)),
+        polyline: (route.geometry?.coordinates ?? []).map(([lng, lat]) => ({ lat, lng })),
+      };
+    } catch {
+      return null;
+    }
+  }
+}
+
+const mapboxProvider = new MapboxMapProvider();
+export const defaultMapProvider: MapProvider = mapboxProvider.isRoutingConfigured()
+  ? mapboxProvider
+  : new OsrmMapProvider();
 

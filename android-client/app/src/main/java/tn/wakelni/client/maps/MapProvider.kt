@@ -168,3 +168,54 @@ class MapboxMapProvider(private val accessToken: String = "") : MapProvider {
         }
     }
 }
+
+/**
+ * Free OpenStreetMap / OSRM road-following routing provider used when no commercial Mapbox key is configured.
+ * Returns null if unreachable (never invents road routes or ETAs).
+ */
+class OsrmMapProvider(
+    private val baseUrl: String = "https://router.project-osrm.org",
+) : MapProvider {
+    override val name: String = "OSRM"
+
+    override fun isRoutingConfigured(): Boolean = true
+
+    override suspend fun geocode(query: String): List<GeocodeResult> = emptyList()
+
+    override suspend fun reverseGeocode(location: GeoLocation): String? = null
+
+    override suspend fun computeRoute(origin: GeoLocation, destination: GeoLocation): RouteResult? {
+        return withContext(Dispatchers.IO) {
+            runCatching {
+                val coords = "${origin.lng},${origin.lat};${destination.lng},${destination.lat}"
+                val url = "${baseUrl.trimEnd('/')}/route/v1/driving/$coords?overview=full&geometries=geojson"
+                val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 8_000
+                    readTimeout = 8_000
+                }
+                val body = try {
+                    if (conn.responseCode in 200..299) conn.inputStream.bufferedReader().use { it.readText() } else null
+                } finally {
+                    conn.disconnect()
+                } ?: return@runCatching null
+
+                val routes = JSONObject(body).optJSONArray("routes") ?: return@runCatching null
+                if (routes.length() == 0) return@runCatching null
+                val route = routes.getJSONObject(0)
+                val distKm = ((route.optDouble("distance", 0.0) / 1000.0) * 100.0).roundToInt() / 100.0
+                val etaMins = (route.optDouble("duration", 0.0) / 60.0).roundToInt().coerceAtLeast(1)
+                val coordsArray = route.optJSONObject("geometry")?.optJSONArray("coordinates")
+                val polyline = buildList {
+                    if (coordsArray != null) {
+                        for (i in 0 until coordsArray.length()) {
+                            val pt = coordsArray.getJSONArray(i)
+                            if (pt.length() >= 2) add(GeoLocation(lat = pt.getDouble(1), lng = pt.getDouble(0)))
+                        }
+                    }
+                }
+                if (polyline.isEmpty()) null else RouteResult(distKm, etaMins, polyline)
+            }.getOrNull()
+        }
+    }
+}

@@ -38,6 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +54,8 @@ import tn.wakelni.courier.R
 import tn.wakelni.courier.data.model.GeoLocation
 import tn.wakelni.courier.data.model.Order
 import tn.wakelni.courier.data.model.OrderStatus
+import tn.wakelni.courier.maps.OsrmCourierProvider
+import tn.wakelni.courier.maps.RouteResult
 import tn.wakelni.courier.maps.TrackingFreshnessHelper
 import tn.wakelni.courier.service.CourierLocationService
 import tn.wakelni.courier.service.TrackingServiceState
@@ -347,12 +350,30 @@ private fun ActiveDeliveryBody(
                                 )
                             }
                         }
+                        val originForRoute = if (trackingState.lastLat != null && trackingState.lastLng != null) {
+                            GeoLocation(trackingState.lastLat, trackingState.lastLng)
+                        } else {
+                            item.restaurant?.location
+                        }
+                        val destForRoute = if (status == OrderStatus.READY) {
+                            item.restaurant?.location ?: order.deliveryAddress.location
+                        } else {
+                            order.deliveryAddress.location
+                        }
+                        var routeResult by remember { mutableStateOf<RouteResult?>(null) }
+                        LaunchedEffect(originForRoute, destForRoute) {
+                            if (originForRoute != null && (destForRoute.lat != 0.0 || destForRoute.lng != 0.0)) {
+                                routeResult = OsrmCourierProvider().computeRoute(originForRoute, destForRoute)
+                            }
+                        }
+                        val routeSuffix = routeResult?.let { " · OSRM ${it.distanceKm} km (~${it.etaMinutes} min)" } ?: ""
                         if (markers.isNotEmpty()) {
                             InteractiveMapCard(
                                 center = markers.last().location,
                                 markers = markers,
+                                polyline = routeResult?.polyline ?: emptyList(),
                                 height = 190.dp,
-                                statusBanner = freshnessText,
+                                statusBanner = "$freshnessText$routeSuffix",
                             )
                         }
                         OutlinedButton(
