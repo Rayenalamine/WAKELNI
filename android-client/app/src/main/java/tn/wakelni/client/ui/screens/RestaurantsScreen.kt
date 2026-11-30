@@ -14,8 +14,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material3.CardDefaults
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
@@ -215,6 +217,36 @@ fun RestaurantsScreen(
                         verticalArrangement = Arrangement.spacedBy(WakelniSpacing.lg),
                         modifier = Modifier.fillMaxSize(),
                     ) {
+                        item(span = { GridItemSpan(maxLineSpan) }, key = "hero_banner") {
+                            Card(
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                ),
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(WakelniSpacing.lg),
+                                    verticalArrangement = Arrangement.spacedBy(WakelniSpacing.xs),
+                                ) {
+                                    Text(
+                                        text = "Wakelni · Djerba Delivery",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                    Text(
+                                        text = "Fresh local kitchens, delivered to your door",
+                                        style = MaterialTheme.typography.titleLarge,
+                                    )
+                                    Text(
+                                        text = "Pay easily with Cash on Delivery · Real-time order tracking",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+
                         items(filtered, key = { it.id }) { restaurant ->
                             RestaurantItemCard(
                                 restaurant = restaurant,
@@ -238,6 +270,7 @@ private fun RestaurantItemCard(
     onClick: () -> Unit,
 ) {
     Card(
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),

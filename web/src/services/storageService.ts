@@ -6,7 +6,7 @@ import {
   uploadBytesResumable,
 } from 'firebase/storage';
 import { addDoc, collection, deleteDoc, doc, serverTimestamp } from 'firebase/firestore';
-import app, { db } from '../config/firebase';
+import { app, db } from '../config/firebase';
 
 const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;

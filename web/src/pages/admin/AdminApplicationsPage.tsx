@@ -163,7 +163,7 @@ export function AdminApplicationsPage() {
                           {a.termsAccepted ? 'Accepted' : 'Pending'}
                         </Typography>
                       </Box>
-                      <Stack direction="row" spacing={1} flexWrap="wrap">
+                      <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
                         <Chip label={a.status} color="primary" size="small" />
                         <Button
                           size="small"
@@ -229,7 +229,7 @@ export function AdminApplicationsPage() {
                   {leads.map((l) => (
                     <TableRow key={l.id}>
                       <TableCell>
-                        <Typography fontWeight={600}>{l.businessName}</Typography>
+                        <Typography sx={{ fontWeight: 600 }}>{l.businessName}</Typography>
                         {l.phone && (
                           <Typography variant="caption" color="text.secondary">
                             {l.phone}
@@ -285,7 +285,7 @@ export function AdminApplicationsPage() {
                   type="number"
                   value={commissionPct}
                   onChange={(e) => setCommissionPct(e.target.value)}
-                  inputProps={{ min: 0, max: 50, step: 0.5 }}
+                  slotProps={{ htmlInput: { min: 0, max: 50, step: 0.5 } }}
                   fullWidth
                 />
                 <FormControlLabel

@@ -48,7 +48,7 @@ export function PartnerApplyPage() {
   const [restaurantName, setRestaurantName] = useState('');
   const [contactName, setContactName] = useState('');
   const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
+  const [email] = useState('');
   const [address, setAddress] = useState('');
   const [cuisineCategory, setCuisineCategory] = useState(CUISINES[0]);
   const [location, setLocation] = useState<GeoLocation>({ lat: 33.8758, lng: 10.8575 });
@@ -397,7 +397,7 @@ export function PartnerApplyPage() {
                           }}
                         >
                           <Box>
-                            <Typography fontWeight={700}>{appItem.restaurantName}</Typography>
+                            <Typography sx={{ fontWeight: 700 }}>{appItem.restaurantName}</Typography>
                             <Typography variant="body2" color="text.secondary">
                               {appItem.address}
                             </Typography>

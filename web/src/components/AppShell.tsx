@@ -100,9 +100,14 @@ export function AppShell({ title, children }: AppShellProps) {
               selected={selected}
               onClick={() => setMobileOpen(false)}
               sx={{
-                borderRadius: 2,
+                borderRadius: 2.5,
                 mb: 0.5,
                 minHeight: 44,
+                transition: 'background-color 140ms ease',
+                '&.Mui-selected': {
+                  bgcolor: 'action.selected',
+                  fontWeight: 600,
+                },
               }}
             >
               <ListItemIcon sx={{ minWidth: 40, color: selected ? 'primary.main' : 'text.secondary' }}>

@@ -202,7 +202,7 @@ export function RestaurantProfilePage() {
                     fullWidth
                     value={prepTimeMinutes}
                     onChange={(e) => setPrepTimeMinutes(e.target.value)}
-                    inputProps={{ min: 5, max: 180 }}
+                    slotProps={{ htmlInput: { min: 5, max: 180 } }}
                   />
                   <FormControlLabel
                     control={
@@ -219,7 +219,7 @@ export function RestaurantProfilePage() {
 
                   {uploadProgress !== null && <LinearProgress variant="determinate" value={uploadProgress} />}
 
-                  <Stack direction="row" spacing={2} alignItems="center">
+                  <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
                     <Button variant="outlined" component="label">
                       Upload Logo
                       <input

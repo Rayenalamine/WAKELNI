@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import maplibregl from 'maplibre-gl';
+import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Box, Typography } from '@mui/material';
 import type { GeoLocation } from '../types/models';
@@ -47,7 +47,7 @@ export function InteractiveMap({
     map.addControl(new maplibregl.NavigationControl(), 'top-right');
 
     if (interactiveSelect && onSelectLocation) {
-      map.on('click', (e) => {
+      map.on('click', (e: maplibregl.MapMouseEvent) => {
         onSelectLocation({ lat: e.lngLat.lat, lng: e.lngLat.lng });
       });
     }
@@ -103,11 +103,11 @@ export function InteractiveMap({
     if (!map || polyline.length < 2) return;
 
     const applyRoute = () => {
-      const geojson: GeoJSON.Feature<GeoJSON.LineString> = {
-        type: 'Feature',
+      const geojson = {
+        type: 'Feature' as const,
         properties: {},
         geometry: {
-          type: 'LineString',
+          type: 'LineString' as const,
           coordinates: polyline.map((p) => [p.lng, p.lat]),
         },
       };

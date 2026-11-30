@@ -248,8 +248,7 @@ export function RestaurantFinancesPage() {
                   <Stack
                     key={p.id}
                     direction="row"
-                    alignItems="center"
-                    justifyContent="space-between"
+                    sx={{ alignItems: 'center', justifyContent: 'space-between' }}
                   >
                     <Typography variant="body2">
                       <strong>{p.code}</strong> · {p.discountValue}% off (min {p.minOrderAmount} TND)

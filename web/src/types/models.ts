@@ -226,6 +226,7 @@ export interface Promotion {
   discountType: 'PERCENT' | 'FIXED_TND';
   discountValue: number;
   minSubtotal: number;
+  minOrderAmount?: number;
   restaurantId?: string | null;
   active: boolean;
   expiresAt?: Timestamp;
@@ -247,6 +248,7 @@ export interface SupportCase {
   reporterUid: string;
   reporterRole: UserRole;
   category: string;
+  subject?: string;
   description: string;
   status: 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED';
   adminNotes?: string;

@@ -124,7 +124,10 @@ export function createWakelniTheme(mode: ThemeMode, direction: 'ltr' | 'rtl' = '
             boxShadow: elev.sm,
             border: `1px solid ${c.divider}`,
             backgroundImage: 'none',
-            transition: 'box-shadow 160ms ease, transform 160ms ease',
+            transition: 'box-shadow 180ms ease, transform 180ms ease',
+            '&:hover': {
+              boxShadow: elev.md,
+            },
           },
         },
       },
@@ -166,7 +169,8 @@ export function createWakelniTheme(mode: ThemeMode, direction: 'ltr' | 'rtl' = '
       MuiAppBar: {
         styleOverrides: {
           root: {
-            backgroundColor: c.surface,
+            backgroundColor: mode === 'light' ? 'rgba(255, 248, 241, 0.86)' : 'rgba(24, 21, 19, 0.86)',
+            backdropFilter: 'blur(12px)',
             color: c.textPrimary,
             boxShadow: 'none',
             borderBottom: `1px solid ${c.divider}`,

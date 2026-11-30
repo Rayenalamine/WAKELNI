@@ -122,7 +122,7 @@ export function RestaurantOrdersPage() {
 
   const handleConfirmReject = async () => {
     if (!rejectTarget) return;
-    await handleTransition(rejectTarget, 'REJECTED', { rejectionReason });
+    await handleTransition(rejectTarget, 'REJECTED', { rejectionReason: rejectReason });
     setRejectTarget(null);
     setRejectReason('');
   };
@@ -228,7 +228,7 @@ export function RestaurantOrdersPage() {
                                   size="small"
                                   value={prepTimeMinutes}
                                   onChange={(e) => setPrepTimeMinutes(e.target.value)}
-                                  inputProps={{ min: 5, max: 180 }}
+                                  slotProps={{ htmlInput: { min: 5, max: 180 } }}
                                 />
                                 <Stack direction="row" spacing={1}>
                                   <Button

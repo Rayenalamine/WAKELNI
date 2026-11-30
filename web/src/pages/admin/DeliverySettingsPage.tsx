@@ -69,6 +69,7 @@ export function DeliverySettingsPage() {
     setError(null);
     try {
       for (const z of DEFAULT_DJERBA_ZONES) {
+        if (!z.id) continue;
         await setDoc(doc(db, 'deliveryZones', z.id), {
           name: z.name,
           center: z.center,
@@ -86,6 +87,7 @@ export function DeliverySettingsPage() {
   };
 
   const handleToggleZone = async (zone: DeliveryZone) => {
+    if (!zone.id) return;
     try {
       await updateDoc(doc(db, 'deliveryZones', zone.id), { active: !zone.active });
     } catch (err) {
