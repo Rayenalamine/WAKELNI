@@ -47,5 +47,40 @@
     <string name="lang_en">English</string>
     <string name="lang_fr">Français</string>
     <string name="lang_ar">العربية</string>
+
+    <string name="tab_requests">Demandes</string>
+    <string name="tab_active">En cours</string>
+    <string name="tab_profile">Profil</string>
+    <string name="requests_title">Demandes de livraison</string>
+    <string name="active_delivery_title">Livraison active</string>
+    <string name="requests_offline_title">Vous êtes hors ligne</string>
+    <string name="requests_offline_desc">Passez en ligne pour voir et accepter les demandes de livraison disponibles.</string>
+    <string name="btn_go_online">Passer en ligne</string>
+    <string name="no_delivery_requests">Aucune commande prête en attente pour le moment.</string>
+    <string name="no_active_delivery">Vous n\'avez aucune livraison active pour le moment.</string>
+    <string name="order_ref_label">Commande #%1$s</string>
+    <string name="restaurant_fallback_name">Restaurant</string>
+    <string name="pickup_restaurant_label">Restaurant de retrait</string>
+    <string name="destination_label">Destination de livraison</string>
+    <string name="delivery_meta_row">%1$s • %2$s</string>
+    <string name="btn_dismiss_request">Ignorer</string>
+    <string name="btn_accept_delivery">Accepter</string>
+    <string name="accept_order_confirm_title">Accepter la livraison ?</string>
+    <string name="accept_order_confirm_msg">Prendre en charge la commande #%1$s ?</string>
+    <string name="msg_order_claimed">La commande #%1$s vous a été attribuée.</string>
+    <string name="error_order_missing">La commande n\'existe plus.</string>
+    <string name="error_order_already_claimed">Cette commande a déjà été prise par un autre livreur.</string>
+    <string name="error_order_not_ready">Cette commande n\'est plus prête pour le retrait.</string>
+    <string name="order_items_section">Articles de la commande</string>
+    <string name="active_order_changed_notice">Statut mis à jour : %1$s</string>
+    <string name="courier_phase_d2_note">Phase D2 active : commande attribuée de manière atomique. La confirmation de retrait et le suivi GPS seront activés en Phase D3.</string>
+    <string name="order_status_placed">Passée</string>
+    <string name="order_status_accepted">Acceptée</string>
+    <string name="order_status_preparing">En préparation</string>
+    <string name="order_status_ready">Prête</string>
+    <string name="order_status_picked_up">Récupérée</string>
+    <string name="order_status_delivered">Livrée</string>
+    <string name="order_status_rejected">Refusée</string>
+    <string name="order_status_cancelled">Annulée</string>
 </resources>
 

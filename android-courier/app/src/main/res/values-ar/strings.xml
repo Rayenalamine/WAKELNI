@@ -47,5 +47,40 @@
     <string name="lang_en">English</string>
     <string name="lang_fr">Français</string>
     <string name="lang_ar">العربية</string>
+
+    <string name="tab_requests">الطلبات</string>
+    <string name="tab_active">الحالي</string>
+    <string name="tab_profile">الحساب</string>
+    <string name="requests_title">طلبات التوصيل</string>
+    <string name="active_delivery_title">التوصيل الحالي</string>
+    <string name="requests_offline_title">أنت غير متاح حالياً</string>
+    <string name="requests_offline_desc">انتقل إلى وضع متاح لعرض وقبول طلبات التوصيل.</string>
+    <string name="btn_go_online">تفعيل التوفر</string>
+    <string name="no_delivery_requests">لا توجد طلبات جاهزة للاستلام حالياً.</string>
+    <string name="no_active_delivery">لا يوجد لديك توصيل نشط حالياً.</string>
+    <string name="order_ref_label">طلب #%1$s</string>
+    <string name="restaurant_fallback_name">مطعم</string>
+    <string name="pickup_restaurant_label">مطعم الاستلام</string>
+    <string name="destination_label">وجهة التوصيل</string>
+    <string name="delivery_meta_row">%1$s • %2$s</string>
+    <string name="btn_dismiss_request">تجاهل</string>
+    <string name="btn_accept_delivery">قبول</string>
+    <string name="accept_order_confirm_title">قبول التوصيل؟</string>
+    <string name="accept_order_confirm_msg">هل تريد استلام الطلب #%1$s للتوصيل؟</string>
+    <string name="msg_order_claimed">تم تعيين الطلب #%1$s لك.</string>
+    <string name="error_order_missing">الطلب لم يعد موجوداً.</string>
+    <string name="error_order_already_claimed">تم استلام هذا الطلب بالفعل من قبل موصل آخر.</string>
+    <string name="error_order_not_ready">هذا الطلب لم يعد جاهزاً للاستلام.</string>
+    <string name="order_items_section">عناصر الطلب</string>
+    <string name="active_order_changed_notice">تم تحديث حالة الطلب إلى: %1$s</string>
+    <string name="courier_phase_d2_note">المرحلة D2 نشطة: تم تعيين الطلب بشكل ذري. سيتم تفعيل تأكيد الاستلام ومشاركة الموقع في المرحلة D3.</string>
+    <string name="order_status_placed">تم الطلب</string>
+    <string name="order_status_accepted">مقبول</string>
+    <string name="order_status_preparing">قيد التحضير</string>
+    <string name="order_status_ready">جاهز للاستلام</string>
+    <string name="order_status_picked_up">تم الاستلام</string>
+    <string name="order_status_delivered">تم التوصيل</string>
+    <string name="order_status_rejected">مرفوض</string>
+    <string name="order_status_cancelled">ملغى</string>
 </resources>
 

@@ -47,5 +47,40 @@
     <string name="lang_en">English</string>
     <string name="lang_fr">Français</string>
     <string name="lang_ar">العربية</string>
+
+    <string name="tab_requests">Requests</string>
+    <string name="tab_active">Active</string>
+    <string name="tab_profile">Profile</string>
+    <string name="requests_title">Delivery Requests</string>
+    <string name="active_delivery_title">Active Delivery</string>
+    <string name="requests_offline_title">You are currently offline</string>
+    <string name="requests_offline_desc">Switch to Online to view and accept available delivery requests.</string>
+    <string name="btn_go_online">Go Online</string>
+    <string name="no_delivery_requests">No ready orders waiting for pickup right now.</string>
+    <string name="no_active_delivery">You do not have an active delivery right now.</string>
+    <string name="order_ref_label">Order #%1$s</string>
+    <string name="restaurant_fallback_name">Restaurant</string>
+    <string name="pickup_restaurant_label">Pickup Restaurant</string>
+    <string name="destination_label">Delivery Destination</string>
+    <string name="delivery_meta_row">%1$s • %2$s</string>
+    <string name="btn_dismiss_request">Dismiss</string>
+    <string name="btn_accept_delivery">Accept</string>
+    <string name="accept_order_confirm_title">Accept Delivery?</string>
+    <string name="accept_order_confirm_msg">Claim order #%1$s for delivery?</string>
+    <string name="msg_order_claimed">Order #%1$s assigned to you.</string>
+    <string name="error_order_missing">Order no longer exists.</string>
+    <string name="error_order_already_claimed">This order has already been claimed by another courier.</string>
+    <string name="error_order_not_ready">This order is no longer ready for pickup.</string>
+    <string name="order_items_section">Order Items</string>
+    <string name="active_order_changed_notice">Order status updated to: %1$s</string>
+    <string name="courier_phase_d2_note">Phase D2 active: Order claimed atomically. Pickup confirmation and live location sharing will be enabled in Phase D3.</string>
+    <string name="order_status_placed">Placed</string>
+    <string name="order_status_accepted">Accepted</string>
+    <string name="order_status_preparing">Preparing</string>
+    <string name="order_status_ready">Ready for Pickup</string>
+    <string name="order_status_picked_up">Picked Up</string>
+    <string name="order_status_delivered">Delivered</string>
+    <string name="order_status_rejected">Rejected</string>
+    <string name="order_status_cancelled">Cancelled</string>
 </resources>
 

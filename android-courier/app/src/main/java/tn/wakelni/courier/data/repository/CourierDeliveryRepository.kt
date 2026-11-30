@@ -1,0 +1,191 @@
+package tn.wakelni.courier.data.repository
+
+import android.content.Context
+import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.tasks.await
+import tn.wakelni.courier.data.model.Order
+import tn.wakelni.courier.data.model.OrderStatus
+import tn.wakelni.courier.data.model.Restaurant
+import tn.wakelni.courier.data.model.UserProfile
+import tn.wakelni.courier.util.ClaimRejectionReason
+import tn.wakelni.courier.util.CourierAuthCheckResult
+import tn.wakelni.courier.util.CourierAuthValidator
+import java.util.concurrent.ConcurrentHashMap
+
+class ClaimConflictException(val reason: ClaimRejectionReason) : Exception(reason.name)
+
+sealed class ClaimOrderResult {
+    data class Success(val orderId: String) : ClaimOrderResult()
+    data class Rejected(
+        val reason: ClaimRejectionReason,
+        val rawMessage: String? = null,
+    ) : ClaimOrderResult()
+}
+
+/**
+ * Real-time delivery request discovery, restaurant lookup, and atomic courier claiming.
+ *
+ * Security:
+ * - Always derives the courier UID from FirebaseAuth.currentUser?.uid.
+ * - Re-verifies active non-suspended COURIER profile before claiming.
+ * - Uses a Firestore transaction updating only ['courierId', 'updatedAt'] to match firestore.rules.
+ */
+class CourierDeliveryRepository(private val context: Context) {
+
+    private val restaurantCache = ConcurrentHashMap<String, Restaurant>()
+
+    private fun isConfigured(): Boolean = FirebaseApp.getApps(context).isNotEmpty()
+    private fun auth(): FirebaseAuth = FirebaseAuth.getInstance()
+    private fun db(): FirebaseFirestore = FirebaseFirestore.getInstance()
+
+    fun observeAvailableRequests(): Flow<Result<List<Order>>> = callbackFlow {
+        if (!isConfigured()) {
+            trySend(Result.failure(IllegalStateException("Firebase not configured")))
+            close()
+            return@callbackFlow
+        }
+
+        val registration = db().collection("orders")
+            .whereEqualTo("status", OrderStatus.READY.name)
+            .whereEqualTo("courierId", null)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    trySend(Result.failure(error))
+                    return@addSnapshotListener
+                }
+                val orders = snapshot?.documents?.mapNotNull { doc ->
+                    doc.toObject(Order::class.java)?.copy(id = doc.id)
+                } ?: emptyList()
+                trySend(Result.success(orders))
+            }
+
+        awaitClose { registration.remove() }
+    }
+
+    fun observeAssignedOrders(courierUid: String): Flow<Result<List<Order>>> = callbackFlow {
+        if (!isConfigured()) {
+            trySend(Result.failure(IllegalStateException("Firebase not configured")))
+            close()
+            return@callbackFlow
+        }
+
+        val registration = db().collection("orders")
+            .whereEqualTo("courierId", courierUid)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    trySend(Result.failure(error))
+                    return@addSnapshotListener
+                }
+                val orders = snapshot?.documents?.mapNotNull { doc ->
+                    doc.toObject(Order::class.java)?.copy(id = doc.id)
+                } ?: emptyList()
+                trySend(Result.success(orders))
+            }
+
+        awaitClose { registration.remove() }
+    }
+
+    fun observeOrder(orderId: String): Flow<Result<Order?>> = callbackFlow {
+        if (!isConfigured()) {
+            trySend(Result.failure(IllegalStateException("Firebase not configured")))
+            close()
+            return@callbackFlow
+        }
+
+        val registration = db().collection("orders").document(orderId)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    trySend(Result.failure(error))
+                    return@addSnapshotListener
+                }
+                val order = if (snapshot != null && snapshot.exists()) {
+                    snapshot.toObject(Order::class.java)?.copy(id = snapshot.id)
+                } else {
+                    null
+                }
+                trySend(Result.success(order))
+            }
+
+        awaitClose { registration.remove() }
+    }
+
+    suspend fun getRestaurant(restaurantId: String): Restaurant? {
+        if (restaurantId.isBlank() || !isConfigured()) return null
+        restaurantCache[restaurantId]?.let { return it }
+        return runCatching {
+            val snap = db().collection("restaurants").document(restaurantId).get().await()
+            if (snap.exists()) {
+                snap.toObject(Restaurant::class.java)?.copy(id = snap.id)?.also {
+                    restaurantCache[restaurantId] = it
+                }
+            } else {
+                null
+            }
+        }.getOrNull()
+    }
+
+    /**
+     * Atomically claims a READY unassigned order for the currently authenticated courier.
+     * Matches firestore.rules:
+     *   isNonSuspendedCourier()
+     *   && affectedKeys().hasOnly(['courierId', 'updatedAt'])
+     *   && resource.data.status == 'READY'
+     *   && resource.data.courierId == null
+     *   && request.resource.data.courierId == request.auth.uid
+     */
+    suspend fun claimOrderAtomically(orderId: String): ClaimOrderResult {
+        if (!isConfigured()) {
+            return ClaimOrderResult.Rejected(ClaimRejectionReason.NOT_AUTHORIZED_COURIER)
+        }
+        val uid = auth().currentUser?.uid
+            ?: return ClaimOrderResult.Rejected(ClaimRejectionReason.NOT_AUTHORIZED_COURIER)
+
+        return try {
+            val userSnap = db().collection("users").document(uid).get().await()
+            val profile = if (userSnap.exists()) {
+                userSnap.toObject(UserProfile::class.java)?.copy(id = userSnap.id)
+            } else {
+                null
+            }
+            if (CourierAuthValidator.validateCourierProfile(profile) !is CourierAuthCheckResult.Authorized) {
+                return ClaimOrderResult.Rejected(ClaimRejectionReason.NOT_AUTHORIZED_COURIER)
+            }
+
+            val orderRef = db().collection("orders").document(orderId)
+            db().runTransaction { tx ->
+                val snap = tx.get(orderRef)
+                if (!snap.exists()) {
+                    throw ClaimConflictException(ClaimRejectionReason.ORDER_MISSING)
+                }
+                val currentStatus = snap.getString("status")
+                val currentCourierId = snap.getString("courierId")
+                if (!currentCourierId.isNullOrBlank()) {
+                    throw ClaimConflictException(ClaimRejectionReason.ALREADY_ASSIGNED)
+                }
+                if (currentStatus != OrderStatus.READY.name) {
+                    throw ClaimConflictException(ClaimRejectionReason.ORDER_NOT_READY)
+                }
+                tx.update(
+                    orderRef,
+                    mapOf(
+                        "courierId" to uid,
+                        "updatedAt" to FieldValue.serverTimestamp(),
+                    ),
+                )
+            }.await()
+
+            ClaimOrderResult.Success(orderId)
+        } catch (conflict: ClaimConflictException) {
+            ClaimOrderResult.Rejected(conflict.reason)
+        } catch (e: Exception) {
+            ClaimOrderResult.Rejected(ClaimRejectionReason.ORDER_NOT_READY, e.localizedMessage)
+        }
+    }
+}
+
