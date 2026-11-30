@@ -1,0 +1,16 @@
+# WAKELNI — REMAINING BLOCKERS & OWNER ACTIONS
+
+**Date:** 2026-11-30  
+**Firebase Project:** `wakelni-c6fbd` (Spark Plan)
+
+Only items that genuinely require owner credentials, billing/console setup, legal consent, or physical presence in Djerba are listed here:
+
+| # | Blocker | Exact Reason / Observed Output | Impact | Owner Action Required |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | **Firebase Storage Not Initialized** | `firebase deploy --only storage --project wakelni-c6fbd` returned: `Error: Firebase Storage has not been set up on project 'wakelni-c6fbd'. Go to https://console.firebase.google.com/project/wakelni-c6fbd/storage and click 'Get Started' to set up Firebase Storage.` | Direct image/document uploads to Firebase Storage from `/apply`, `/restaurant/profile`, and `/restaurant/menu` cannot succeed until Storage is initialized and `storage.rules` is deployed. HTTPS image URLs still work. | Open the Firebase Console Storage page for `wakelni-c6fbd`, click **Get Started**, then run `firebase deploy --only storage --project wakelni-c6fbd`. |
+| 2 | **Firebase Blaze Plan Required for Cloud Functions** | Project `wakelni-c6fbd` is on the free Spark plan. Cloud Functions v2 (`createOrder`, `claimDelivery`, `completeDelivery`, `sendOrderNotification`) require Blaze billing. | Server-authoritative Cloud Functions & killed-app FCM push notifications are built and unit-tested locally (`functions/test/pricing.test.mjs` 3/3 PASS) but not deployed. Online payment gateways remain disabled; COD works via Firestore rules. | Approve Blaze plan upgrade when ready for server-side enforcement / online payments, then run `firebase deploy --only functions --project wakelni-c6fbd`. |
+| 3 | **Commercial Mapbox API Token Not Configured** | `VITE_MAPBOX_ACCESS_TOKEN` and `MAPBOX_ACCESS_TOKEN` are intentionally absent from Git. | Interactive MapLibre GL JS + OpenFreeMap tiles render cleanly, while Mapbox Geocoding and road-following Directions APIs return unconfigured status. | Create a Mapbox token and set `VITE_MAPBOX_ACCESS_TOKEN` (in `web/.env.local`) and `MAPBOX_ACCESS_TOKEN` (in `android-client/local.properties` and `android-courier/local.properties`). |
+| 4 | **Djerba Restaurant Consent & Legal Photos** | 20 Djerba restaurants in `djerbaLeadsData.ts` are strictly `PROSPECT` (`isPartner: false`, `orderingEnabled: false`). | Prospects cannot be activated or given fabricated menus/photos without owner agreement. | Contact prospects via `/admin/applications`, obtain signed terms and commission agreement, and upload owner-provided/licensed media before activating. |
+| 5 | **Physical Djerba GPS Field Test** | Remote agent cannot physically drive routes in Djerba. | Real GPS acquisition, route tracking, and ETA accuracy in Houmt Souk / Midoun / Aghir must be verified in the field. | Complete one physical delivery journey in Djerba using `android-client` and `android-courier` per `WAKELNI-MAPS-AND-TRACKING-SETUP.md`. |
+| 6 | **Google Play Store Release Signing** | No release `.jks` keystore is committed or provided. | `assembleRelease` produces unsigned APKs (`app-release-unsigned.apk`); Play Store upload requires an owner-controlled release keystore and Play Console account. | Generate release keystores outside Git, configure signing, and publish via Google Play Console. |
+

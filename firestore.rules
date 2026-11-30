@@ -288,14 +288,20 @@ service cloud.firestore {
       );
     }
 
-    // Customer ratings & reviews
+    // Customer ratings & reviews (verified DELIVERED orders only)
     match /reviews/{reviewId} {
       allow read: if isSignedIn();
       allow create: if isSignedIn()
         && request.resource.data.clientId == request.auth.uid
+        && request.resource.data.orderId is string
+        && request.resource.data.restaurantId is string
         && request.resource.data.rating is number
         && request.resource.data.rating >= 1
-        && request.resource.data.rating <= 5;
+        && request.resource.data.rating <= 5
+        && exists(/databases/$(database)/documents/orders/$(request.resource.data.orderId))
+        && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.clientId == request.auth.uid
+        && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.restaurantId == request.resource.data.restaurantId
+        && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.status == 'DELIVERED';
       allow update, delete: if isSuperAdmin();
     }
 

@@ -6,7 +6,13 @@ import {
   Card,
   CardContent,
   Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  FormControlLabel,
   Stack,
+  Switch,
   Tab,
   Table,
   TableBody,
@@ -14,6 +20,7 @@ import {
   TableHead,
   TableRow,
   Tabs,
+  TextField,
   Typography,
 } from '@mui/material';
 import { AppShell } from '../../components/AppShell';
@@ -38,6 +45,13 @@ export function AdminApplicationsPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [reviewDialog, setReviewDialog] = useState<{
+    app: RestaurantApplication;
+    nextStatus: 'UNDER_REVIEW' | 'NEEDS_INFORMATION' | 'APPROVED' | 'REJECTED';
+  } | null>(null);
+  const [reviewNotes, setReviewNotes] = useState('');
+  const [commissionPct, setCommissionPct] = useState('15');
+  const [activateOnApprove, setActivateOnApprove] = useState(false);
 
   useEffect(() => {
     const unsubApps = subscribeToAllApplications(setApplications, (e) => setError(e.message));
@@ -48,9 +62,22 @@ export function AdminApplicationsPage() {
     };
   }, []);
 
+  const openReviewModal = (
+    appItem: RestaurantApplication,
+    nextStatus: 'UNDER_REVIEW' | 'NEEDS_INFORMATION' | 'APPROVED' | 'REJECTED',
+  ) => {
+    setReviewNotes(appItem.reviewNotes ?? '');
+    setCommissionPct(String(Math.round((appItem.proposedCommissionRate ?? 0.15) * 1000) / 10));
+    setActivateOnApprove(false);
+    setReviewDialog({ app: appItem, nextStatus });
+  };
+
   const handleReview = async (
     appItem: RestaurantApplication,
     nextStatus: 'UNDER_REVIEW' | 'NEEDS_INFORMATION' | 'APPROVED' | 'REJECTED',
+    notes = '',
+    commissionRate?: number,
+    activateRestaurant = false,
   ) => {
     if (!user?.uid || !appItem.id) return;
     setBusyId(appItem.id);
@@ -61,17 +88,20 @@ export function AdminApplicationsPage() {
         application: appItem,
         nextStatus,
         reviewerUid: user.uid,
-        activateRestaurant: nextStatus === 'APPROVED',
+        reviewNotes: notes,
+        approvedCommissionRate: commissionRate,
+        activateRestaurant,
       });
       setFeedback(
         res.restaurantId
-          ? `Approved ${appItem.restaurantName} and created restaurant ${res.restaurantId}.`
+          ? `Approved ${appItem.restaurantName} (${activateRestaurant ? 'active' : 'inactive pending menu'}) and created restaurant ${res.restaurantId}.`
           : `Updated ${appItem.restaurantName} to ${nextStatus}.`,
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Review failed.');
     } finally {
       setBusyId(null);
+      setReviewDialog(null);
     }
   };
 
@@ -147,7 +177,7 @@ export function AdminApplicationsPage() {
                           size="small"
                           variant="outlined"
                           disabled={busyId === a.id}
-                          onClick={() => handleReview(a, 'NEEDS_INFORMATION')}
+                          onClick={() => openReviewModal(a, 'NEEDS_INFORMATION')}
                         >
                           Request Info
                         </Button>
@@ -156,7 +186,7 @@ export function AdminApplicationsPage() {
                           variant="contained"
                           color="secondary"
                           disabled={busyId === a.id}
-                          onClick={() => handleReview(a, 'APPROVED')}
+                          onClick={() => openReviewModal(a, 'APPROVED')}
                         >
                           Approve
                         </Button>
@@ -165,7 +195,7 @@ export function AdminApplicationsPage() {
                           variant="outlined"
                           color="error"
                           disabled={busyId === a.id}
-                          onClick={() => handleReview(a, 'REJECTED')}
+                          onClick={() => openReviewModal(a, 'REJECTED')}
                         >
                           Reject
                         </Button>
@@ -237,6 +267,76 @@ export function AdminApplicationsPage() {
           </Stack>
         )}
       </Stack>
+
+      <Dialog open={Boolean(reviewDialog)} onClose={() => setReviewDialog(null)} fullWidth maxWidth="sm">
+        <DialogTitle>
+          {reviewDialog?.nextStatus === 'APPROVED'
+            ? `Approve ${reviewDialog.app.restaurantName}`
+            : reviewDialog?.nextStatus === 'REJECTED'
+              ? `Reject ${reviewDialog.app.restaurantName}`
+              : `Request Info — ${reviewDialog?.app.restaurantName}`}
+        </DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} sx={{ mt: 1 }}>
+            {reviewDialog?.nextStatus === 'APPROVED' && (
+              <>
+                <TextField
+                  label="Agreed Commission Rate (%)"
+                  type="number"
+                  value={commissionPct}
+                  onChange={(e) => setCommissionPct(e.target.value)}
+                  inputProps={{ min: 0, max: 50, step: 0.5 }}
+                  fullWidth
+                />
+                <FormControlLabel
+                  control={
+                    <Switch
+                      checked={activateOnApprove}
+                      onChange={(e) => setActivateOnApprove(e.target.checked)}
+                    />
+                  }
+                  label="Activate restaurant immediately (otherwise keeps inactive until menu & docs verified)"
+                />
+              </>
+            )}
+            <TextField
+              label="Review Notes / Reason"
+              multiline
+              rows={3}
+              required={reviewDialog?.nextStatus !== 'APPROVED'}
+              value={reviewNotes}
+              onChange={(e) => setReviewNotes(e.target.value)}
+              placeholder="Enter verification notes or missing document details"
+              fullWidth
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setReviewDialog(null)}>Cancel</Button>
+          <Button
+            variant="contained"
+            color={reviewDialog?.nextStatus === 'REJECTED' ? 'error' : 'primary'}
+            disabled={
+              !reviewDialog ||
+              Boolean(busyId) ||
+              (reviewDialog.nextStatus !== 'APPROVED' && !reviewNotes.trim())
+            }
+            onClick={() => {
+              if (!reviewDialog) return;
+              const rate = Math.max(0, Math.min(0.5, (Number(commissionPct) || 15) / 100));
+              handleReview(
+                reviewDialog.app,
+                reviewDialog.nextStatus,
+                reviewNotes,
+                rate,
+                activateOnApprove,
+              );
+            }}
+          >
+            Confirm
+          </Button>
+        </DialogActions>
+      </Dialog>
     </AppShell>
   );
 }

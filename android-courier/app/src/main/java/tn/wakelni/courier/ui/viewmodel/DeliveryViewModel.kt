@@ -85,6 +85,9 @@ class DeliveryViewModel(application: Application) : AndroidViewModel(application
     private var knownAssignedStatuses: Map<String, String> = emptyMap()
 
     fun bindCourier(profile: UserProfile?) {
+        if (profile != null && profile.isAvailable != true) {
+            stopLocationSharing()
+        }
         if (profile?.id == boundProfile?.id && profile?.suspended == boundProfile?.suspended) {
             boundProfile = profile
             return
