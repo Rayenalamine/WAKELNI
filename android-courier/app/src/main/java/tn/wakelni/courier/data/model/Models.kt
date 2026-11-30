@@ -2,6 +2,7 @@ package tn.wakelni.courier.data.model
 
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentId
+import com.google.firebase.firestore.PropertyName
 
 /**
  * User roles shared across Wakelni web and mobile apps.
@@ -61,6 +62,8 @@ data class UserProfile(
     val role: String = "",
     val restaurantId: String? = null,
     val suspended: Boolean = false,
+    @field:PropertyName("isAvailable")
+    @get:PropertyName("isAvailable")
     val isAvailable: Boolean? = null,
     val language: String = "en",
     val createdAt: Timestamp? = null,
