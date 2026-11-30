@@ -58,11 +58,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import tn.wakelni.client.R
+import tn.wakelni.client.data.model.GeoLocation
 import tn.wakelni.client.data.model.Restaurant
+import tn.wakelni.client.maps.ServiceAreaValidator
 import tn.wakelni.client.ui.components.EmptyView
 import tn.wakelni.client.ui.components.ErrorBanner
+import tn.wakelni.client.ui.components.InteractiveMapCard
 import tn.wakelni.client.ui.components.LanguageSelector
 import tn.wakelni.client.ui.components.LoadingView
+import tn.wakelni.client.ui.components.MapMarker
 import tn.wakelni.client.ui.theme.WakelniSpacing
 import tn.wakelni.client.ui.viewmodel.RestaurantsUiState
 
@@ -83,6 +87,7 @@ fun RestaurantsScreen(
     var search by remember { mutableStateOf("") }
     var selectedFilter by remember { mutableStateOf("ALL") }
     var sortByOpenFirst by remember { mutableStateOf(true) }
+    var showMapView by remember { mutableStateOf(false) }
 
     val cuisines = remember(uiState.restaurants) {
         uiState.restaurants
@@ -196,6 +201,29 @@ fun RestaurantsScreen(
                 AssistChip(
                     onClick = { sortByOpenFirst = !sortByOpenFirst },
                     label = { Text(if (sortByOpenFirst) "Sort: Fast & Open" else "Sort: A–Z") },
+                )
+                FilterChip(
+                    selected = showMapView,
+                    onClick = { showMapView = !showMapView },
+                    label = { Text(if (showMapView) "List View" else "Map View") },
+                )
+            }
+
+            if (showMapView && filtered.isNotEmpty()) {
+                val markers = filtered.map { r ->
+                    MapMarker(
+                        id = r.id,
+                        label = r.name,
+                        location = r.location,
+                        colorHex = if (r.isTemporarilyClosed) "#6B7280" else "#CF4318",
+                    )
+                }
+                InteractiveMapCard(
+                    center = filtered.firstOrNull()?.location ?: ServiceAreaValidator.DJERBA_CENTER,
+                    markers = markers,
+                    height = 240.dp,
+                    statusBanner = "Djerba & Zarzis · ${filtered.size} restaurants on map",
+                    modifier = Modifier.padding(horizontal = WakelniSpacing.lg, vertical = WakelniSpacing.xs),
                 )
             }
 

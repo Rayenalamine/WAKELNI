@@ -10,6 +10,7 @@ import { AdminOverviewPage } from './pages/admin/AdminOverviewPage';
 import { AdminApplicationsPage } from './pages/admin/AdminApplicationsPage';
 import { AdminLedgerPage } from './pages/admin/AdminLedgerPage';
 import { PartnerApplyPage } from './pages/PartnerApplyPage';
+import { CustomerExplorePage } from './pages/CustomerExplorePage';
 import { CouriersPage } from './pages/admin/CouriersPage';
 import { DeliverySettingsPage } from './pages/admin/DeliverySettingsPage';
 import { RestaurantsPage } from './pages/admin/RestaurantsPage';
@@ -39,6 +40,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<RootRedirect />} />
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/explore" element={<CustomerExplorePage />} />
             <Route path="/apply" element={<PartnerApplyPage />} />
 
             {import.meta.env.DEV && (

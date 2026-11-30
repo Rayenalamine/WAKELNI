@@ -240,7 +240,10 @@ export function LoginPage() {
                 {submitting ? t('login.signingIn') : t('login.signIn')}
               </Button>
 
-              <Box sx={{ textAlign: 'center', mt: 2 }}>
+              <Box sx={{ textAlign: 'center', mt: 2, display: 'flex', justifyContent: 'center', gap: 2, flexWrap: 'wrap' }}>
+                <Link href="/explore" variant="body2" sx={{ fontWeight: 600 }}>
+                  Explore Djerba Marketplace (QA Preview)
+                </Link>
                 <Link href="/apply" variant="body2">
                   Become a Wakelni Partner
                 </Link>

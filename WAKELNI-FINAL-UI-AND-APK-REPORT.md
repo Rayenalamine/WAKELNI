@@ -59,3 +59,4 @@
 - **Android Client (`.\gradlew.bat test assembleDebug assembleRelease`):** `BUILD SUCCESSFUL` (exit `0`).
 - **Android Courier (`.\gradlew.bat test assembleDebug assembleRelease`):** `BUILD SUCCESSFUL` (exit `0`).
 - **Firebase Hosting Deploy (`firebase deploy --only hosting --project wakelni-c6fbd`):** `+ Deploy complete!` (`https://wakelni-c6fbd.web.app`).
+
