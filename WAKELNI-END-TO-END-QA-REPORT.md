@@ -145,3 +145,13 @@ Credentials are stored only in git-ignored `web/.test-accounts.local.json` (neve
   - Firestore-triggered Cloud Functions (`onDocumentWritten` on `orders/{orderId}`) using Firebase Admin SDK `messaging().send(...)` to dispatch data/notification payloads to `users/{uid}.fcmToken` (for customer status updates `ACCEPTED`, `REJECTED`, `PREPARING`, `READY`, `PICKED_UP`, `DELIVERED`, and for `READY` unassigned orders to online non-suspended `COURIER`s).
   - **Billing:** FCM delivery itself is free, but deploying Cloud Functions requires **Blaze** plan (pay-as-you-go with generous free tier).
 
+---
+
+## 9. Final Production Cleanup & Launch-Readiness Status
+
+- **Backup created (git-ignored):** `backups/qa-backup-20261130/qa-backup.json` (4 QA restaurants, 14 menu items, 7 user profiles, order `VUNjoc458KL4mhndzPwe`, tracking doc).
+- **Cleaned up:** 14 QA `menuItems` deleted, 7 QA Firebase Auth accounts deleted (`signInBlocked: true` verified), `QA — Saveurs Chez Fatma` deactivated (`active = false`), `Wakelni Test Restaurant` and Super Admin (`Welcome, Rayen Admin`) preserved intact.
+- **Remaining QA items (Super Admin session expired mid-cleanup):** 3 QA restaurants (`4rfiMxjCkF9R7TVMdeUE`, `O7N1YTdEZyflW6Da5unH`, `rk2ANOKvWMGsoTWxhFBj`, all with 0 menu items), `orders/VUNjoc458KL4mhndzPwe`, `orderTracking/VUNjoc458KL4mhndzPwe`, and 7 orphaned `users/{uid}` docs.
+- **Launch Decision:** **READY WITH LIMITATIONS** (see [WAKELNI-PRODUCTION-LAUNCH-CHECKLIST.md](file:///C:/Users/DELL/Documents/wakelni/WAKELNI-PRODUCTION-LAUNCH-CHECKLIST.md)).
+
+
