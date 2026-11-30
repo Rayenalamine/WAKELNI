@@ -13,6 +13,7 @@ import tn.wakelni.courier.data.model.CourierAvailability
 import tn.wakelni.courier.data.model.UserProfile
 import tn.wakelni.courier.data.repository.CourierAuthRepository
 import tn.wakelni.courier.data.repository.CourierAuthResult
+import tn.wakelni.courier.service.CourierNotifier
 import tn.wakelni.courier.util.CourierAuthErrorReason
 import tn.wakelni.courier.util.CourierAuthValidator
 
@@ -136,8 +137,11 @@ class CourierViewModel(application: Application) : AndroidViewModel(application)
 
     fun signOut() {
         profileJob?.cancel()
-        repository.signOut()
+        CourierNotifier.clearDeduplication()
         _uiState.value = CourierUiState(isInitializing = false)
+        viewModelScope.launch {
+            repository.signOut()
+        }
     }
 
     private fun startObservingProfile(uid: String) {

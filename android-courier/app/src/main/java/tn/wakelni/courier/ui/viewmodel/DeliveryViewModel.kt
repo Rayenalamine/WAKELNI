@@ -17,10 +17,12 @@ import tn.wakelni.courier.data.repository.ClaimOrderResult
 import tn.wakelni.courier.data.repository.CourierDeliveryRepository
 import tn.wakelni.courier.data.repository.TransitionOrderResult
 import tn.wakelni.courier.service.CourierLocationService
+import tn.wakelni.courier.service.CourierNotifier
 import tn.wakelni.courier.util.ClaimPrecheckResult
 import tn.wakelni.courier.util.ClaimRejectionReason
 import tn.wakelni.courier.util.CourierAuthCheckResult
 import tn.wakelni.courier.util.CourierAuthValidator
+import tn.wakelni.courier.util.CourierHistoryHelper
 import tn.wakelni.courier.util.CourierTrackingHelper
 import tn.wakelni.courier.util.OrderEligibilityHelper
 import tn.wakelni.courier.util.TransitionPrecheckResult
@@ -48,6 +50,13 @@ data class ActiveDeliveryUiState(
     val statusFeedback: String? = null,
 )
 
+data class DeliveryHistoryUiState(
+    val isLoading: Boolean = false,
+    val items: List<DeliveryRequestItem> = emptyList(),
+    val hasMore: Boolean = false,
+    val errorMessage: String? = null,
+)
+
 class DeliveryViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = CourierDeliveryRepository(application.applicationContext)
 
@@ -57,13 +66,23 @@ class DeliveryViewModel(application: Application) : AndroidViewModel(application
     private val _activeState = MutableStateFlow(ActiveDeliveryUiState())
     val activeState: StateFlow<ActiveDeliveryUiState> = _activeState.asStateFlow()
 
+    private val _historyState = MutableStateFlow(DeliveryHistoryUiState())
+    val historyState: StateFlow<DeliveryHistoryUiState> = _historyState.asStateFlow()
+
     private var boundProfile: UserProfile? = null
     private var requestsJob: Job? = null
     private var assignedJob: Job? = null
     private var selectedOrderJob: Job? = null
 
     private var rawAvailableOrders: List<Order> = emptyList()
+    private var allCompletedOrders: List<Order> = emptyList()
+    private var visibleHistoryLimit: Int = CourierHistoryHelper.PAGE_SIZE
     private val dismissedOrderIds = mutableSetOf<String>()
+
+    private var initialRequestsLoaded = false
+    private var knownRequestIds: Set<String> = emptySet()
+    private var initialAssignedLoaded = false
+    private var knownAssignedStatuses: Map<String, String> = emptyMap()
 
     fun bindCourier(profile: UserProfile?) {
         if (profile?.id == boundProfile?.id && profile?.suspended == boundProfile?.suspended) {
@@ -75,7 +94,13 @@ class DeliveryViewModel(application: Application) : AndroidViewModel(application
         assignedJob?.cancel()
         selectedOrderJob?.cancel()
         rawAvailableOrders = emptyList()
+        allCompletedOrders = emptyList()
+        visibleHistoryLimit = CourierHistoryHelper.PAGE_SIZE
         dismissedOrderIds.clear()
+        initialRequestsLoaded = false
+        knownRequestIds = emptySet()
+        initialAssignedLoaded = false
+        knownAssignedStatuses = emptyMap()
 
         if (profile == null ||
             CourierAuthValidator.validateCourierProfile(profile) !is CourierAuthCheckResult.Authorized
@@ -83,6 +108,7 @@ class DeliveryViewModel(application: Application) : AndroidViewModel(application
             stopLocationSharing()
             _requestsState.value = DeliveryRequestsUiState()
             _activeState.value = ActiveDeliveryUiState()
+            _historyState.value = DeliveryHistoryUiState()
             return
         }
         if (profile.isAvailable != true) {
@@ -91,11 +117,26 @@ class DeliveryViewModel(application: Application) : AndroidViewModel(application
 
         _requestsState.value = DeliveryRequestsUiState(isLoading = true)
         _activeState.value = ActiveDeliveryUiState(isLoading = true)
+        _historyState.value = DeliveryHistoryUiState(isLoading = true)
 
         requestsJob = viewModelScope.launch {
             repository.observeAvailableRequests().collect { result ->
                 result.fold(
                     onSuccess = { orders ->
+                        val eligibleIds = OrderEligibilityHelper
+                            .filterAvailableRequests(orders, dismissedOrderIds)
+                            .map { it.id }
+                            .toSet()
+                        if (initialRequestsLoaded && boundProfile?.isAvailable == true) {
+                            eligibleIds
+                                .filter { it !in knownRequestIds }
+                                .forEach { newOrderId ->
+                                    CourierNotifier.notifyNewRequest(getApplication(), newOrderId)
+                                }
+                        } else {
+                            initialRequestsLoaded = true
+                        }
+                        knownRequestIds = eligibleIds
                         rawAvailableOrders = orders
                         publishFilteredRequests()
                     },
@@ -114,14 +155,53 @@ class DeliveryViewModel(application: Application) : AndroidViewModel(application
             repository.observeAssignedOrders(profile.id).collect { result ->
                 result.fold(
                     onSuccess = { orders ->
+                        if (initialAssignedLoaded) {
+                            orders.forEach { order ->
+                                val prevStatus = knownAssignedStatuses[order.id]
+                                if (prevStatus != null && prevStatus != order.status) {
+                                    if (order.status == OrderStatus.CANCELLED.name ||
+                                        order.status == OrderStatus.REJECTED.name
+                                    ) {
+                                        CourierNotifier.notifyOrderCancelledOrReassigned(
+                                            getApplication(),
+                                            order.id,
+                                            order.status,
+                                        )
+                                    } else {
+                                        CourierNotifier.notifyAssignedOrderUpdate(
+                                            getApplication(),
+                                            order.id,
+                                            order.status,
+                                        )
+                                    }
+                                }
+                            }
+                            knownAssignedStatuses.forEach { (prevId, prevStatus) ->
+                                val stillAssigned = orders.any { it.id == prevId }
+                                val wasActive = OrderEligibilityHelper.isActiveDeliveryStatus(
+                                    OrderEligibilityHelper.parseStatus(prevStatus),
+                                )
+                                if (!stillAssigned && wasActive) {
+                                    CourierNotifier.notifyOrderCancelledOrReassigned(
+                                        getApplication(),
+                                        prevId,
+                                        "REASSIGNED",
+                                    )
+                                }
+                            }
+                        } else {
+                            initialAssignedLoaded = true
+                        }
+                        knownAssignedStatuses = orders.associate { it.id to it.status }
+
                         val active = OrderEligibilityHelper.filterActiveAssignedOrders(orders, profile.id)
-                        val enriched = active.map { order ->
+                        val enrichedActive = active.map { order ->
                             DeliveryRequestItem(order, repository.getRestaurant(order.restaurantId))
                         }
                         _activeState.value = _activeState.value.copy(
                             isLoading = false,
-                            activeOrders = enriched,
-                            selectedOrder = enriched.firstOrNull()
+                            activeOrders = enrichedActive,
+                            selectedOrder = enrichedActive.firstOrNull()
                                 ?: _activeState.value.selectedOrder?.takeIf { sel ->
                                     orders.any { it.id == sel.order.id }
                                 }?.let { prev ->
@@ -130,12 +210,20 @@ class DeliveryViewModel(application: Application) : AndroidViewModel(application
                                 },
                             errorMessage = null,
                         )
+
+                        allCompletedOrders = CourierHistoryHelper.filterCompletedHistory(orders, profile.id)
+                        publishHistoryPage()
                     },
                     onFailure = { err ->
+                        val msg = err.localizedMessage
+                            ?: getApplication<Application>().getString(R.string.error_generic)
                         _activeState.value = _activeState.value.copy(
                             isLoading = false,
-                            errorMessage = err.localizedMessage
-                                ?: getApplication<Application>().getString(R.string.error_generic),
+                            errorMessage = msg,
+                        )
+                        _historyState.value = _historyState.value.copy(
+                            isLoading = false,
+                            errorMessage = msg,
                         )
                     },
                 )
@@ -217,6 +305,26 @@ class DeliveryViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             publishFilteredRequests()
         }
+    }
+
+    fun loadMoreHistory() {
+        visibleHistoryLimit += CourierHistoryHelper.PAGE_SIZE
+        viewModelScope.launch {
+            publishHistoryPage()
+        }
+    }
+
+    private suspend fun publishHistoryPage() {
+        val page = CourierHistoryHelper.paginateHistory(allCompletedOrders, visibleHistoryLimit)
+        val enriched = page.map { order ->
+            DeliveryRequestItem(order, repository.getRestaurant(order.restaurantId))
+        }
+        _historyState.value = DeliveryHistoryUiState(
+            isLoading = false,
+            items = enriched,
+            hasMore = CourierHistoryHelper.hasMoreHistory(allCompletedOrders, visibleHistoryLimit),
+            errorMessage = null,
+        )
     }
 
     fun clearFeedback() {

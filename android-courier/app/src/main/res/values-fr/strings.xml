@@ -108,5 +108,19 @@
     <string name="btn_navigate_customer">Itinéraire vers le client</string>
     <string name="tracking_notif_channel">Localisation de livraison</string>
     <string name="tracking_notif_body">Partage GPS actif pour la commande #%1$s</string>
+
+    <string name="tab_history">Historique</string>
+    <string name="history_title">Historique des livraisons</string>
+    <string name="no_delivery_history">Vous n\'avez aucune livraison terminée pour le moment.</string>
+    <string name="btn_load_more">Charger plus</string>
+    <string name="completed_at_label">Terminée : %1$s</string>
+    <string name="notif_channel_requests">Nouvelles demandes de livraison</string>
+    <string name="notif_channel_updates">Mises à jour des commandes</string>
+    <string name="notif_new_request_title">Nouvelle livraison disponible</string>
+    <string name="notif_new_request_body">La commande #%1$s est prête pour le retrait.</string>
+    <string name="notif_assigned_update_title">Mise à jour de livraison</string>
+    <string name="notif_assigned_update_body">La commande #%1$s est maintenant %2$s.</string>
+    <string name="notif_order_cancelled_title">Livraison indisponible</string>
+    <string name="notif_order_cancelled_body">La commande #%1$s a été annulée ou réattribuée.</string>
 </resources>
 

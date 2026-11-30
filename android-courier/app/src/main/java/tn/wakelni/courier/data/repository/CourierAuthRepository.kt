@@ -13,6 +13,7 @@ import tn.wakelni.courier.data.model.UserProfile
 import tn.wakelni.courier.util.CourierAuthCheckResult
 import tn.wakelni.courier.util.CourierAuthErrorReason
 import tn.wakelni.courier.util.CourierAuthValidator
+import tn.wakelni.courier.util.CourierNotificationHelper
 
 sealed class CourierAuthResult<out T> {
     data class Success<T>(val data: T) : CourierAuthResult<T>()
@@ -42,7 +43,13 @@ class CourierAuthRepository(private val context: Context) {
             return CourierAuthResult.Error(CourierAuthErrorReason.FIREBASE_NOT_CONFIGURED)
         }
         val currentUser = auth().currentUser ?: return CourierAuthResult.Success(null)
-        return fetchAndVerifyCourierProfile(currentUser.uid)
+        val res = fetchAndVerifyCourierProfile(currentUser.uid)
+        if (res is CourierAuthResult.Success &&
+            CourierNotificationHelper.canRegisterFcmToken(res.data, currentUser.uid)
+        ) {
+            syncFcmToken(currentUser.uid)
+        }
+        return res
     }
 
     suspend fun signIn(email: String, password: String): CourierAuthResult<UserProfile> {
@@ -136,8 +143,16 @@ class CourierAuthRepository(private val context: Context) {
         }
     }
 
-    fun signOut() {
+    suspend fun signOut() {
         if (isFirebaseConfigured()) {
+            val uid = auth().currentUser?.uid
+            if (!uid.isNullOrBlank()) {
+                runCatching {
+                    db().collection("users").document(uid)
+                        .update("fcmToken", com.google.firebase.firestore.FieldValue.delete())
+                        .await()
+                }
+            }
             auth().signOut()
         }
     }

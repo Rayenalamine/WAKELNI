@@ -108,5 +108,19 @@
     <string name="btn_navigate_customer">التوجه إلى العميل</string>
     <string name="tracking_notif_channel">مشاركة موقع التوصيل</string>
     <string name="tracking_notif_body">جارٍ مشاركة الموقع المباشر للطلب #%1$s</string>
+
+    <string name="tab_history">السجل</string>
+    <string name="history_title">سجل التوصيلات</string>
+    <string name="no_delivery_history">لا توجد توصيلات مكتملة بعد.</string>
+    <string name="btn_load_more">تحميل المزيد</string>
+    <string name="completed_at_label">اكتمل في: %1$s</string>
+    <string name="notif_channel_requests">طلبات توصيل جديدة</string>
+    <string name="notif_channel_updates">تحديثات الطلبات المعينة</string>
+    <string name="notif_new_request_title">طلب توصيل جديد متاح</string>
+    <string name="notif_new_request_body">الطلب #%1$s جاهز للاستلام.</string>
+    <string name="notif_assigned_update_title">تحديث التوصيل</string>
+    <string name="notif_assigned_update_body">أصبحت حالة الطلب #%1$s الآن %2$s.</string>
+    <string name="notif_order_cancelled_title">التوصيل غير متاح</string>
+    <string name="notif_order_cancelled_body">تم إلغاء الطلب #%1$s أو إعادة تعيينه.</string>
 </resources>
 

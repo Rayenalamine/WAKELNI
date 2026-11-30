@@ -108,5 +108,19 @@
     <string name="btn_navigate_customer">Navigate to Customer</string>
     <string name="tracking_notif_channel">Live Delivery Location</string>
     <string name="tracking_notif_body">Sharing live location for order #%1$s</string>
+
+    <string name="tab_history">History</string>
+    <string name="history_title">Delivery History</string>
+    <string name="no_delivery_history">You have no completed deliveries yet.</string>
+    <string name="btn_load_more">Load More</string>
+    <string name="completed_at_label">Completed: %1$s</string>
+    <string name="notif_channel_requests">New Delivery Requests</string>
+    <string name="notif_channel_updates">Assigned Order Updates</string>
+    <string name="notif_new_request_title">New Delivery Available</string>
+    <string name="notif_new_request_body">Order #%1$s is ready for pickup.</string>
+    <string name="notif_assigned_update_title">Delivery Update</string>
+    <string name="notif_assigned_update_body">Order #%1$s status is now %2$s.</string>
+    <string name="notif_order_cancelled_title">Delivery Unavailable</string>
+    <string name="notif_order_cancelled_body">Order #%1$s was cancelled or reassigned.</string>
 </resources>
 
