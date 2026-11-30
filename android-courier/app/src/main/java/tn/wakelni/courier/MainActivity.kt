@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import tn.wakelni.courier.service.CourierLocationService
 import tn.wakelni.courier.ui.components.LoadingView
 import tn.wakelni.courier.ui.screens.ActiveDeliveryScreen
 import tn.wakelni.courier.ui.screens.CourierProfileScreen
@@ -60,6 +61,7 @@ private fun WakelniCourierRoot(
     val uiState by courierViewModel.uiState.collectAsStateWithLifecycle()
     val requestsState by deliveryViewModel.requestsState.collectAsStateWithLifecycle()
     val activeState by deliveryViewModel.activeState.collectAsStateWithLifecycle()
+    val trackingState by CourierLocationService.state.collectAsStateWithLifecycle()
 
     val profile = uiState.profile
     LaunchedEffect(profile?.id, profile?.suspended) {
@@ -117,7 +119,16 @@ private fun WakelniCourierRoot(
                             },
                             onDismissOrder = { orderId -> deliveryViewModel.dismissRequest(orderId) },
                         )
-                        CourierTab.ACTIVE -> ActiveDeliveryScreen(uiState = activeState)
+                        CourierTab.ACTIVE -> ActiveDeliveryScreen(
+                            uiState = activeState,
+                            trackingState = trackingState,
+                            onConfirmPickup = { order -> deliveryViewModel.confirmPickup(order) },
+                            onCompleteDelivery = { order -> deliveryViewModel.completeDelivery(order) },
+                            onStartLocationSharing = { order ->
+                                deliveryViewModel.startLocationSharing(order)
+                            },
+                            onStopLocationSharing = { deliveryViewModel.stopLocationSharing() },
+                        )
                         CourierTab.PROFILE -> CourierProfileScreen(
                             profile = profile,
                             availability = uiState.availability,
@@ -127,6 +138,7 @@ private fun WakelniCourierRoot(
                                 courierViewModel.toggleAvailability(available)
                             },
                             onSignOut = {
+                                deliveryViewModel.stopLocationSharing()
                                 selectedTab = CourierTab.REQUESTS
                                 courierViewModel.signOut()
                             },

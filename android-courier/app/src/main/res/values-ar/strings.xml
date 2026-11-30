@@ -82,5 +82,31 @@
     <string name="order_status_delivered">تم التوصيل</string>
     <string name="order_status_rejected">مرفوض</string>
     <string name="order_status_cancelled">ملغى</string>
+
+    <string name="btn_confirm_pickup">تأكيد الاستلام</string>
+    <string name="confirm_pickup_msg">هل تؤكد استلام الطلب #%1$s من المطعم؟</string>
+    <string name="btn_complete_delivery">إتمام التوصيل</string>
+    <string name="complete_delivery_msg">هل تؤكد تسليم الطلب #%1$s للعميل؟</string>
+    <string name="msg_pickup_confirmed">تم تأكيد الاستلام. الطلب الآن قيد التوصيل.</string>
+    <string name="msg_delivery_completed">تم إتمام التوصيل بنجاح!</string>
+    <string name="error_not_assigned_courier">أنت غير معيّن لهذا الطلب.</string>
+    <string name="error_duplicate_transition">تم إرسال هذا التحديث بالفعل.</string>
+    <string name="error_invalid_transition">لا يمكن نقل هذا الطلب إلى الحالة المطلوبة.</string>
+    <string name="error_tracking_ineligible">مشاركة الموقع متاحة فقط أثناء التوفر ووجود توصيل نشط.</string>
+    <string name="error_tracking_upload">فشل إرسال موقع GPS. تحقق من الاتصال.</string>
+    <string name="gps_tracking_title">مشاركة الموقع المباشر</string>
+    <string name="location_rationale">تتم مشاركة موقعك مع العميل فقط أثناء وجود توصيل نشط.</string>
+    <string name="location_permission_denied">تم رفض إذن الموقع. فعّل الإذن من إعدادات التطبيق.</string>
+    <string name="gps_disabled_error">خدمة الموقع GPS معطّلة. فعّلها من إعدادات الجهاز.</string>
+    <string name="btn_open_app_settings">إعدادات التطبيق</string>
+    <string name="btn_open_location_settings">إعدادات الموقع</string>
+    <string name="gps_acquiring">جارٍ تحديد الموقع...</string>
+    <string name="gps_sharing_active">يتم مشاركة الموقع: %1$s</string>
+    <string name="btn_start_gps">بدء مشاركة الموقع</string>
+    <string name="btn_stop_gps">إيقاف مشاركة الموقع</string>
+    <string name="btn_navigate_restaurant">التوجه إلى المطعم</string>
+    <string name="btn_navigate_customer">التوجه إلى العميل</string>
+    <string name="tracking_notif_channel">مشاركة موقع التوصيل</string>
+    <string name="tracking_notif_body">جارٍ مشاركة الموقع المباشر للطلب #%1$s</string>
 </resources>
 

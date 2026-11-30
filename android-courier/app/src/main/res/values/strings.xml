@@ -82,5 +82,31 @@
     <string name="order_status_delivered">Delivered</string>
     <string name="order_status_rejected">Rejected</string>
     <string name="order_status_cancelled">Cancelled</string>
+
+    <string name="btn_confirm_pickup">Confirm Pickup</string>
+    <string name="confirm_pickup_msg">Confirm you have picked up order #%1$s from the restaurant?</string>
+    <string name="btn_complete_delivery">Complete Delivery</string>
+    <string name="complete_delivery_msg">Confirm order #%1$s has been delivered to the customer?</string>
+    <string name="msg_pickup_confirmed">Pickup confirmed. Order is now Picked Up.</string>
+    <string name="msg_delivery_completed">Delivery completed! Order marked as Delivered.</string>
+    <string name="error_not_assigned_courier">You are not assigned to this order.</string>
+    <string name="error_duplicate_transition">This status update was already submitted.</string>
+    <string name="error_invalid_transition">This order cannot transition to the requested status.</string>
+    <string name="error_tracking_ineligible">Live GPS sharing is only available while online with an active delivery.</string>
+    <string name="error_tracking_upload">Failed to upload GPS location. Check your connection.</string>
+    <string name="gps_tracking_title">Live GPS Sharing</string>
+    <string name="location_rationale">Your GPS location is shared with the customer only during an active assigned delivery.</string>
+    <string name="location_permission_denied">Location permission denied. Enable location access in App Settings to share live GPS.</string>
+    <string name="gps_disabled_error">GPS / Location services are disabled. Enable Location in device settings.</string>
+    <string name="btn_open_app_settings">Open App Settings</string>
+    <string name="btn_open_location_settings">Open Location Settings</string>
+    <string name="gps_acquiring">Acquiring GPS signal...</string>
+    <string name="gps_sharing_active">Sharing live location: %1$s</string>
+    <string name="btn_start_gps">Start Live GPS Sharing</string>
+    <string name="btn_stop_gps">Stop Live GPS Sharing</string>
+    <string name="btn_navigate_restaurant">Navigate to Restaurant</string>
+    <string name="btn_navigate_customer">Navigate to Customer</string>
+    <string name="tracking_notif_channel">Live Delivery Location</string>
+    <string name="tracking_notif_body">Sharing live location for order #%1$s</string>
 </resources>
 

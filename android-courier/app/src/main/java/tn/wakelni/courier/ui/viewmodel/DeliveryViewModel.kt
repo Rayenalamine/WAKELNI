@@ -10,15 +10,21 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import tn.wakelni.courier.R
 import tn.wakelni.courier.data.model.Order
+import tn.wakelni.courier.data.model.OrderStatus
 import tn.wakelni.courier.data.model.Restaurant
 import tn.wakelni.courier.data.model.UserProfile
 import tn.wakelni.courier.data.repository.ClaimOrderResult
 import tn.wakelni.courier.data.repository.CourierDeliveryRepository
+import tn.wakelni.courier.data.repository.TransitionOrderResult
+import tn.wakelni.courier.service.CourierLocationService
 import tn.wakelni.courier.util.ClaimPrecheckResult
 import tn.wakelni.courier.util.ClaimRejectionReason
 import tn.wakelni.courier.util.CourierAuthCheckResult
 import tn.wakelni.courier.util.CourierAuthValidator
+import tn.wakelni.courier.util.CourierTrackingHelper
 import tn.wakelni.courier.util.OrderEligibilityHelper
+import tn.wakelni.courier.util.TransitionPrecheckResult
+import tn.wakelni.courier.util.TransitionRejectionReason
 
 data class DeliveryRequestItem(
     val order: Order,
@@ -35,9 +41,11 @@ data class DeliveryRequestsUiState(
 
 data class ActiveDeliveryUiState(
     val isLoading: Boolean = false,
+    val isTransitioning: Boolean = false,
     val activeOrders: List<DeliveryRequestItem> = emptyList(),
     val selectedOrder: DeliveryRequestItem? = null,
     val errorMessage: String? = null,
+    val statusFeedback: String? = null,
 )
 
 class DeliveryViewModel(application: Application) : AndroidViewModel(application) {
@@ -72,9 +80,13 @@ class DeliveryViewModel(application: Application) : AndroidViewModel(application
         if (profile == null ||
             CourierAuthValidator.validateCourierProfile(profile) !is CourierAuthCheckResult.Authorized
         ) {
+            stopLocationSharing()
             _requestsState.value = DeliveryRequestsUiState()
             _activeState.value = ActiveDeliveryUiState()
             return
+        }
+        if (profile.isAvailable != true) {
+            stopLocationSharing()
         }
 
         _requestsState.value = DeliveryRequestsUiState(isLoading = true)
@@ -137,6 +149,9 @@ class DeliveryViewModel(application: Application) : AndroidViewModel(application
             repository.observeOrder(orderId).collect { result ->
                 result.fold(
                     onSuccess = { order ->
+                        if (order == null || CourierTrackingHelper.shouldStopTracking(order)) {
+                            stopLocationSharing()
+                        }
                         if (order == null) {
                             _activeState.value = _activeState.value.copy(selectedOrder = null)
                         } else {
@@ -209,6 +224,91 @@ class DeliveryViewModel(application: Application) : AndroidViewModel(application
             errorMessage = null,
             feedbackMessage = null,
         )
+        _activeState.value = _activeState.value.copy(
+            errorMessage = null,
+            statusFeedback = null,
+        )
+    }
+
+    fun confirmPickup(order: Order) {
+        performTransition(order, OrderStatus.PICKED_UP)
+    }
+
+    fun completeDelivery(order: Order) {
+        stopLocationSharing()
+        performTransition(order, OrderStatus.DELIVERED)
+    }
+
+    fun startLocationSharing(order: Order) {
+        if (!CourierTrackingHelper.isEligibleForLocationTracking(boundProfile, order)) {
+            _activeState.value = _activeState.value.copy(
+                errorMessage = getApplication<Application>().getString(R.string.error_tracking_ineligible),
+            )
+            return
+        }
+        CourierLocationService.start(getApplication(), order.id)
+    }
+
+    fun stopLocationSharing() {
+        CourierLocationService.stop(getApplication())
+    }
+
+    private fun performTransition(order: Order, targetStatus: OrderStatus) {
+        when (val precheck = CourierTrackingHelper.canTransitionOrder(boundProfile, order, targetStatus)) {
+            is TransitionPrecheckResult.Rejected -> {
+                _activeState.value = _activeState.value.copy(
+                    errorMessage = mapTransitionError(precheck.reason, null),
+                )
+                return
+            }
+            TransitionPrecheckResult.Allowed -> Unit
+        }
+
+        if (_activeState.value.isTransitioning) return
+
+        viewModelScope.launch {
+            _activeState.value = _activeState.value.copy(
+                isTransitioning = true,
+                errorMessage = null,
+                statusFeedback = null,
+            )
+            when (val res = repository.transitionOrderStatus(order.id, targetStatus)) {
+                is TransitionOrderResult.Success -> {
+                    val msg = if (targetStatus == OrderStatus.PICKED_UP) {
+                        getApplication<Application>().getString(R.string.msg_pickup_confirmed)
+                    } else {
+                        stopLocationSharing()
+                        getApplication<Application>().getString(R.string.msg_delivery_completed)
+                    }
+                    _activeState.value = _activeState.value.copy(
+                        isTransitioning = false,
+                        statusFeedback = msg,
+                    )
+                }
+                is TransitionOrderResult.Rejected -> {
+                    _activeState.value = _activeState.value.copy(
+                        isTransitioning = false,
+                        errorMessage = mapTransitionError(res.reason, res.rawMessage),
+                    )
+                }
+            }
+        }
+    }
+
+    private fun mapTransitionError(reason: TransitionRejectionReason, raw: String?): String {
+        val ctx = getApplication<Application>()
+        return when (reason) {
+            TransitionRejectionReason.NOT_AUTHORIZED_COURIER ->
+                ctx.getString(R.string.error_role_not_courier)
+            TransitionRejectionReason.NOT_ASSIGNED_TO_COURIER ->
+                ctx.getString(R.string.error_not_assigned_courier)
+            TransitionRejectionReason.ORDER_MISSING ->
+                ctx.getString(R.string.error_order_missing)
+            TransitionRejectionReason.DUPLICATE_TRANSITION ->
+                ctx.getString(R.string.error_duplicate_transition)
+            TransitionRejectionReason.INVALID_TRANSITION ->
+                raw ?: ctx.getString(R.string.error_invalid_transition)
+        }
     }
 
     private suspend fun publishFilteredRequests() {

@@ -82,5 +82,31 @@
     <string name="order_status_delivered">Livrée</string>
     <string name="order_status_rejected">Refusée</string>
     <string name="order_status_cancelled">Annulée</string>
+
+    <string name="btn_confirm_pickup">Confirmer le retrait</string>
+    <string name="confirm_pickup_msg">Confirmez-vous avoir récupéré la commande #%1$s au restaurant ?</string>
+    <string name="btn_complete_delivery">Terminer la livraison</string>
+    <string name="complete_delivery_msg">Confirmez-vous que la commande #%1$s a été livrée au client ?</string>
+    <string name="msg_pickup_confirmed">Retrait confirmé. Commande marquée comme récupérée.</string>
+    <string name="msg_delivery_completed">Livraison terminée ! Commande marquée comme livrée.</string>
+    <string name="error_not_assigned_courier">Vous n\'êtes pas assigné à cette commande.</string>
+    <string name="error_duplicate_transition">Cette mise à jour de statut a déjà été effectuée.</string>
+    <string name="error_invalid_transition">Cette commande ne peut pas passer à ce statut.</string>
+    <string name="error_tracking_ineligible">Le partage GPS n\'est disponible qu\'en ligne avec une livraison active.</string>
+    <string name="error_tracking_upload">Échec de l\'envoi de la position GPS. Vérifiez votre connexion.</string>
+    <string name="gps_tracking_title">Partage GPS en direct</string>
+    <string name="location_rationale">Votre position GPS est partagée avec le client uniquement pendant une livraison active.</string>
+    <string name="location_permission_denied">Permission de localisation refusée. Activez-la dans les paramètres.</string>
+    <string name="gps_disabled_error">Le GPS est désactivé. Activez la localisation dans les paramètres de l\'appareil.</string>
+    <string name="btn_open_app_settings">Paramètres de l\'application</string>
+    <string name="btn_open_location_settings">Paramètres de localisation</string>
+    <string name="gps_acquiring">Acquisition du signal GPS...</string>
+    <string name="gps_sharing_active">Position partagée : %1$s</string>
+    <string name="btn_start_gps">Démarrer le partage GPS</string>
+    <string name="btn_stop_gps">Arrêter le partage GPS</string>
+    <string name="btn_navigate_restaurant">Itinéraire vers le restaurant</string>
+    <string name="btn_navigate_customer">Itinéraire vers le client</string>
+    <string name="tracking_notif_channel">Localisation de livraison</string>
+    <string name="tracking_notif_body">Partage GPS actif pour la commande #%1$s</string>
 </resources>
 
