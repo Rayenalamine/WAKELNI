@@ -366,14 +366,18 @@ private fun ActiveDeliveryBody(
                                 routeResult = OsrmCourierProvider().computeRoute(originForRoute, destForRoute)
                             }
                         }
-                        val routeSuffix = routeResult?.let { " · OSRM ${it.distanceKm} km (~${it.etaMinutes} min)" } ?: ""
+                        val routeSuffix = routeResult?.let { " · Road ${it.distanceKm} km (~${it.etaMinutes} min)" }
+                            ?: " · Road route unavailable (use Navigate in Maps)"
+                        val phaseLabel = if (status == OrderStatus.READY) "To Restaurant" else "To Customer"
                         if (markers.isNotEmpty()) {
                             InteractiveMapCard(
                                 center = markers.last().location,
                                 markers = markers,
                                 polyline = routeResult?.polyline ?: emptyList(),
-                                height = 190.dp,
-                                statusBanner = "$freshnessText$routeSuffix",
+                                height = 220.dp,
+                                statusBanner = "$phaseLabel · $freshnessText$routeSuffix",
+                                externalNavTarget = destForRoute.takeIf { it.lat != 0.0 || it.lng != 0.0 },
+                                externalNavLabel = if (status == OrderStatus.READY) restaurantName else destination,
                             )
                         }
                         OutlinedButton(

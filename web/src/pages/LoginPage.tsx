@@ -5,14 +5,17 @@ import {
   Button,
   Card,
   CardContent,
+  Chip,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
+  FormControlLabel,
   IconButton,
   InputAdornment,
   Link,
   Stack,
+  Switch,
   TextField,
   Tooltip,
   Typography,
@@ -28,6 +31,7 @@ import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { getHomePathForRole } from '../components/RouteGuards';
 import { useAuth } from '../contexts/AuthContext';
 import { useThemeMode } from '../contexts/ThemeModeContext';
+import { isQaEmulatorMode, setQaEmulatorMode } from '../config/firebase';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -178,6 +182,12 @@ export function LoginPage() {
               <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                 {t('login.subtitle')}
               </Typography>
+              <Chip
+                size="small"
+                color={isQaEmulatorMode() ? 'warning' : 'success'}
+                variant="outlined"
+                label={isQaEmulatorMode() ? 'QA Emulator Mode (Localhost 9099/8090)' : 'Production Firebase (wakelni-c6fbd)'}
+              />
             </Stack>
 
             {displayError && (
@@ -239,6 +249,22 @@ export function LoginPage() {
               >
                 {submitting ? t('login.signingIn') : t('login.signIn')}
               </Button>
+
+              <Box sx={{ mt: 2, pt: 1.5, borderTop: 1, borderColor: 'divider', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <FormControlLabel
+                  control={
+                    <Switch
+                      size="small"
+                      checked={isQaEmulatorMode()}
+                      onChange={(e) => setQaEmulatorMode(e.target.checked)}
+                    />
+                  }
+                  label={<Typography variant="caption" color="text.secondary">QA Emulator</Typography>}
+                />
+                <Typography variant="caption" color="text.secondary">
+                  {isQaEmulatorMode() ? 'QA accounts enabled' : 'Live accounts only'}
+                </Typography>
+              </Box>
 
               <Box sx={{ textAlign: 'center', mt: 2, display: 'flex', justifyContent: 'center', gap: 2, flexWrap: 'wrap' }}>
                 <Link href="/explore" variant="body2" sx={{ fontWeight: 600 }}>

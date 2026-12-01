@@ -22,6 +22,15 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Fastfood
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.filled.LocalPizza
+import androidx.compose.material.icons.filled.LunchDining
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.FilterChip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -92,8 +101,23 @@ fun RestaurantDetailScreen(
     }
 
     val restaurantName = menuState.restaurant?.name ?: ""
-    val grouped = remember(menuState.menuItems) {
-        menuState.menuItems.groupBy { it.category.ifBlank { "Menu" } }
+    var selectedCategory by remember { mutableStateOf("ALL") }
+    var dishSearch by remember { mutableStateOf("") }
+    val categories = remember(menuState.menuItems) {
+        listOf("ALL") + menuState.menuItems.map { it.category.ifBlank { "Menu" } }.distinct()
+    }
+    val grouped = remember(menuState.menuItems, selectedCategory, dishSearch) {
+        val term = dishSearch.trim().lowercase()
+        menuState.menuItems
+            .filter { item ->
+                val cat = item.category.ifBlank { "Menu" }
+                val matchCat = selectedCategory == "ALL" || cat == selectedCategory
+                val matchSearch = term.isEmpty() ||
+                    item.name.lowercase().contains(term) ||
+                    item.description.lowercase().contains(term)
+                matchCat && matchSearch
+            }
+            .groupBy { it.category.ifBlank { "Menu" } }
     }
     var selectedDish by remember { mutableStateOf<MenuItem?>(null) }
 
@@ -166,23 +190,127 @@ fun RestaurantDetailScreen(
                     ) {
                         menuState.restaurant?.let { rest ->
                             item(key = "header") {
-                                Card(modifier = Modifier.fillMaxWidth()) {
-                                    Column(modifier = Modifier.padding(WakelniSpacing.lg)) {
-                                        Text(rest.name, style = MaterialTheme.typography.headlineMedium)
-                                        if (rest.description.isNotBlank()) {
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(18.dp),
+                                ) {
+                                    Column {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(140.dp),
+                                        ) {
+                                            val heroUrl = rest.coverUrl?.takeIf { it.isNotBlank() }
+                                                ?: rest.imageUrl?.takeIf { it.isNotBlank() }
+                                            if (heroUrl != null) {
+                                                AsyncImage(
+                                                    model = heroUrl,
+                                                    contentDescription = rest.name,
+                                                    contentScale = ContentScale.Crop,
+                                                    modifier = Modifier.fillMaxSize(),
+                                                )
+                                            } else {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .fillMaxSize()
+                                                        .background(
+                                                            Brush.linearGradient(
+                                                                listOf(Color(0xFFCF4318), Color(0xFF2F7D5B)),
+                                                            ),
+                                                        ),
+                                                    contentAlignment = Alignment.Center,
+                                                ) {
+                                                    Icon(
+                                                        imageVector = if (rest.cuisineType.contains("Pizza", ignoreCase = true)) {
+                                                            Icons.Default.LocalPizza
+                                                        } else {
+                                                            Icons.Default.LunchDining
+                                                        },
+                                                        contentDescription = null,
+                                                        tint = Color.White.copy(alpha = 0.88f),
+                                                        modifier = Modifier.size(48.dp),
+                                                    )
+                                                }
+                                            }
+                                            if (rest.qaSimulationOnly || rest.catalogStatus == "PENDING_OWNER_PERMISSION") {
+                                                Surface(
+                                                    shape = RoundedCornerShape(10.dp),
+                                                    color = Color(0xFFF4B942),
+                                                    modifier = Modifier
+                                                        .align(Alignment.TopStart)
+                                                        .padding(WakelniSpacing.sm),
+                                                ) {
+                                                    Text(
+                                                        text = "QA Preview • Pending Partner",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = Color(0xFF1F1A17),
+                                                        fontWeight = FontWeight.Bold,
+                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        Column(modifier = Modifier.padding(WakelniSpacing.lg)) {
+                                            Text(rest.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                                            if (rest.description.isNotBlank()) {
+                                                Spacer(modifier = Modifier.height(WakelniSpacing.xs))
+                                                Text(
+                                                    rest.description,
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                            Spacer(modifier = Modifier.height(WakelniSpacing.sm))
+                                            Row(
+                                                horizontalArrangement = Arrangement.spacedBy(WakelniSpacing.md),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                                    Icon(Icons.Default.Schedule, contentDescription = null, modifier = Modifier.size(15.dp))
+                                                    Spacer(modifier = Modifier.width(4.dp))
+                                                    Text("${rest.prepTimeMinutes} min", style = MaterialTheme.typography.labelMedium)
+                                                }
+                                                Text(
+                                                    text = String.format("Delivery %.3f TND", rest.deliveryFee),
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    color = MaterialTheme.colorScheme.secondary,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                )
+                                            }
                                             Spacer(modifier = Modifier.height(WakelniSpacing.xs))
                                             Text(
-                                                rest.description,
-                                                style = MaterialTheme.typography.bodyLarge,
+                                                "${rest.address} • ${rest.openingHours} • ${rest.phone}",
+                                                style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
                                         }
-                                        Spacer(modifier = Modifier.height(WakelniSpacing.xs))
-                                        Text(
-                                            "${rest.address} • ${rest.openingHours} • ${rest.phone}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
+                                    }
+                                }
+                            }
+                            item(key = "menu_filters") {
+                                Column(verticalArrangement = Arrangement.spacedBy(WakelniSpacing.sm)) {
+                                    OutlinedTextField(
+                                        value = dishSearch,
+                                        onValueChange = { dishSearch = it },
+                                        placeholder = { Text("Search dishes in menu...") },
+                                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(14.dp),
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(WakelniSpacing.xs),
+                                    ) {
+                                        categories.forEach { cat ->
+                                            FilterChip(
+                                                selected = selectedCategory == cat,
+                                                onClick = { selectedCategory = cat },
+                                                label = { Text(if (cat == "ALL") "All" else cat) },
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -442,12 +570,29 @@ private fun MenuItemRow(
                     )
                 }
                 Spacer(modifier = Modifier.height(WakelniSpacing.xs))
-                Text(
-                    text = Validation.formatPriceTnd(item.price),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold,
-                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = Validation.formatPriceTnd(item.price),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    if (item.priceConflict) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.tertiaryContainer,
+                            shape = RoundedCornerShape(6.dp),
+                        ) {
+                            Text(
+                                text = "Price unconfirmed",
+                                style = MaterialTheme.typography.labelSmall,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.width(WakelniSpacing.sm))

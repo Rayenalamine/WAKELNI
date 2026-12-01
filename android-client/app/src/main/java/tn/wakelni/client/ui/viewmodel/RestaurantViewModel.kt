@@ -17,6 +17,7 @@ import tn.wakelni.client.data.repository.RestaurantRepository
 data class RestaurantsUiState(
     val isLoading: Boolean = false,
     val restaurants: List<Restaurant> = emptyList(),
+    val featuredDishes: List<Pair<Restaurant, MenuItem>> = emptyList(),
     val errorMessage: String? = null,
 )
 
@@ -64,11 +65,15 @@ class RestaurantViewModel(application: Application) : AndroidViewModel(applicati
             repository.observeActiveRestaurants().collect { result ->
                 result.fold(
                     onSuccess = { list ->
-                        _restaurantsState.value = RestaurantsUiState(
+                        _restaurantsState.value = _restaurantsState.value.copy(
                             isLoading = false,
                             restaurants = list,
                             errorMessage = null,
                         )
+                        viewModelScope.launch {
+                            val dishes = repository.fetchFeaturedDishes(list)
+                            _restaurantsState.value = _restaurantsState.value.copy(featuredDishes = dishes)
+                        }
                     },
                     onFailure = { err ->
                         _restaurantsState.value = RestaurantsUiState(

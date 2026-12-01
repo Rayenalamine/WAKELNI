@@ -31,9 +31,12 @@ import tn.wakelni.client.ui.viewmodel.CheckoutViewModel
 import tn.wakelni.client.ui.viewmodel.OrdersViewModel
 import tn.wakelni.client.ui.viewmodel.RestaurantViewModel
 
+import tn.wakelni.client.util.QaEnvironment
+
 class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        QaEnvironment.applyIfEnabled(this)
         setContent {
             WakelniTheme {
                 WakelniClientRoot()
@@ -115,6 +118,7 @@ private fun WakelniClientRoot(
             RestaurantsScreen(
                 uiState = restaurantsState,
                 cartItemCount = cartState.totalItemCount,
+                selectedAddress = addressState.selectedAddress,
                 favoriteIds = currentProfile.favoriteRestaurantIds.toSet(),
                 recentRestaurantIds = recentIds,
                 onToggleFavorite = { rId, currentlyFav ->

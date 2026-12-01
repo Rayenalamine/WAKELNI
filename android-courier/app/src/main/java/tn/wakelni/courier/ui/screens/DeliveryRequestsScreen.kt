@@ -16,6 +16,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.DeliveryDining
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -55,7 +59,12 @@ import tn.wakelni.courier.util.Validation
 fun DeliveryRequestsScreen(
     uiState: DeliveryRequestsUiState,
     availability: CourierAvailability,
+    hasActiveDelivery: Boolean = false,
+    deliveredCount: Int = 0,
+    totalPayoutTnd: Double = 0.0,
     onGoOnline: () -> Unit,
+    onToggleAvailability: (Boolean) -> Unit = {},
+    onOpenActiveDelivery: () -> Unit = {},
     onAcceptOrder: (Order) -> Unit,
     onDismissOrder: (String) -> Unit,
 ) {
@@ -64,7 +73,27 @@ fun DeliveryRequestsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.requests_title)) },
+                title = {
+                    Column {
+                        Text("Wakelni Courier", fontWeight = FontWeight.Bold)
+                        Text(
+                            text = if (availability == CourierAvailability.ONLINE) "Online • Ready for requests" else "Offline • Paused",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (availability == CourierAvailability.ONLINE) {
+                                MaterialTheme.colorScheme.secondary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                    }
+                },
+                actions = {
+                    Switch(
+                        checked = availability == CourierAvailability.ONLINE,
+                        onCheckedChange = onToggleAvailability,
+                        modifier = Modifier.padding(end = WakelniSpacing.md),
+                    )
+                },
             )
         },
     ) { padding ->
@@ -73,6 +102,59 @@ fun DeliveryRequestsScreen(
                 .fillMaxSize()
                 .padding(padding),
         ) {
+            // Courier Summary & Active Delivery Banner
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = WakelniSpacing.lg, vertical = WakelniSpacing.sm),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(WakelniSpacing.md),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column {
+                        Text(
+                            text = "$deliveredCount completed deliveries",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = "Payouts: ${Validation.formatPriceTnd(totalPayoutTnd)}",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    if (hasActiveDelivery) {
+                        Button(onClick = onOpenActiveDelivery) {
+                            Icon(Icons.Default.DeliveryDining, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.size(6.dp))
+                            Text("Active Job")
+                        }
+                    } else {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (availability == CourierAvailability.ONLINE) {
+                                MaterialTheme.colorScheme.secondaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surface
+                            },
+                        ) {
+                            Text(
+                                text = if (availability == CourierAvailability.ONLINE) "ONLINE" else "OFFLINE",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            )
+                        }
+                    }
+                }
+            }
             if (!uiState.errorMessage.isNullOrBlank()) {
                 ErrorBanner(
                     message = uiState.errorMessage,
@@ -212,10 +294,9 @@ private fun DeliveryRequestCard(
     val restaurantName = item.restaurant?.name?.takeIf { it.isNotBlank() }
         ?: stringResource(R.string.restaurant_fallback_name)
     val restaurantAddress = item.restaurant?.address?.takeIf { it.isNotBlank() } ?: "-"
-    val destination = listOf(order.deliveryAddress.street, order.deliveryAddress.city)
-        .filter { it.isNotBlank() }
-        .joinToString(", ")
-        .ifBlank { "-" }
+    val destination = order.deliveryAddress.city.takeIf { it.isNotBlank() }
+        ?.let { "$it (exact address after accept)" }
+        ?: "Djerba delivery area (exact address after accept)"
 
     Card(
         modifier = Modifier.fillMaxWidth(),

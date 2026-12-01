@@ -78,6 +78,9 @@ data class Restaurant(
     val minOrderAmount: Double = 0.0,
     val averageRating: Double? = null,
     val reviewCount: Int = 0,
+    val qaSimulationOnly: Boolean = false,
+    val catalogStatus: String = "",
+    val deliveryFee: Double = 2.5,
     val createdAt: Timestamp? = null,
 )
 
@@ -103,6 +106,8 @@ data class MenuItem(
     val category: String = "",
     val imageUrl: String? = null,
     val available: Boolean = true,
+    val priceConflict: Boolean = false,
+    val priceNote: String = "",
     val optionGroups: List<MenuItemOptionGroup> = emptyList(),
 )
 

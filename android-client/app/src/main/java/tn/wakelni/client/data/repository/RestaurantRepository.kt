@@ -47,6 +47,26 @@ class RestaurantRepository(private val context: Context) {
         awaitClose { registration.remove() }
     }
 
+    suspend fun fetchFeaturedDishes(restaurants: List<Restaurant>): List<Pair<Restaurant, MenuItem>> {
+        if (!isConfigured() || restaurants.isEmpty()) return emptyList()
+        val result = mutableListOf<Pair<Restaurant, MenuItem>>()
+        for (restaurant in restaurants.take(5)) {
+            runCatching {
+                val snap = db().collection("restaurants")
+                    .document(restaurant.id)
+                    .collection("menuItems")
+                    .limit(12)
+                    .get()
+                    .await()
+                snap.documents
+                    .mapNotNull { d -> d.toObject(MenuItem::class.java)?.copy(id = d.id) }
+                    .filter { it.available }
+                    .forEach { item -> result.add(restaurant to item) }
+            }
+        }
+        return result.take(30)
+    }
+
     fun observeRestaurant(restaurantId: String): Flow<Result<Restaurant?>> = callbackFlow {
         if (!isConfigured()) {
             trySend(Result.success(null))

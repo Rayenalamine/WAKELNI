@@ -47,6 +47,7 @@ import tn.wakelni.courier.ui.viewmodel.DeliveryViewModel
 import tn.wakelni.courier.util.CourierDeepLinkTab
 import tn.wakelni.courier.util.CourierNotificationHelper
 import tn.wakelni.courier.util.NotificationRoute
+import tn.wakelni.courier.util.QaEnvironment
 
 class MainActivity : AppCompatActivity() {
 
@@ -54,6 +55,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        QaEnvironment.applyIfEnabled(this)
         enableEdgeToEdge()
         handleNotificationIntent(intent)
         setContent {
@@ -171,7 +173,12 @@ private fun WakelniCourierRoot(
                         CourierDeepLinkTab.REQUESTS -> DeliveryRequestsScreen(
                             uiState = requestsState,
                             availability = uiState.availability,
+                            hasActiveDelivery = activeState.activeOrders.isNotEmpty(),
+                            deliveredCount = historyState.items.size,
+                            totalPayoutTnd = historyState.items.sumOf { it.order.deliveryFee },
                             onGoOnline = { courierViewModel.toggleAvailability(true) },
+                            onToggleAvailability = { online -> courierViewModel.toggleAvailability(online) },
+                            onOpenActiveDelivery = { selectedTab = CourierDeepLinkTab.ACTIVE },
                             onAcceptOrder = { order ->
                                 deliveryViewModel.acceptOrder(order) {
                                     selectedTab = CourierDeepLinkTab.ACTIVE

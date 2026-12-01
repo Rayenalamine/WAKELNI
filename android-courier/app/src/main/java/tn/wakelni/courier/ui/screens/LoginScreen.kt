@@ -1,5 +1,6 @@
 package tn.wakelni.courier.ui.screens
 
+import android.app.Activity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,10 +15,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,7 +31,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
@@ -38,6 +44,7 @@ import tn.wakelni.courier.ui.components.ErrorBanner
 import tn.wakelni.courier.ui.components.LanguageSelector
 import tn.wakelni.courier.ui.theme.WakelniSpacing
 import tn.wakelni.courier.ui.viewmodel.CourierUiState
+import tn.wakelni.courier.util.QaEnvironment
 import tn.wakelni.courier.util.Validation
 
 @Composable
@@ -169,6 +176,54 @@ fun LoginScreen(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
+
+            Spacer(modifier = Modifier.height(WakelniSpacing.lg))
+            val context = LocalContext.current
+            val isEmulator = remember { QaEnvironment.isEmulatorEnabled(context) }
+            var hostInput by remember { mutableStateOf(QaEnvironment.getEmulatorHost(context)) }
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+            ) {
+                Column(modifier = Modifier.padding(WakelniSpacing.md)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (isEmulator) "QA Emulator Mode (Active)" else "QA Emulator Mode",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                text = if (isEmulator) "Connected to $hostInput:9099 / 8090" else "Production Firebase (wakelni-c6fbd)",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = isEmulator,
+                            onCheckedChange = { checked ->
+                                (context as? Activity)?.let { act ->
+                                    QaEnvironment.setEmulatorEnabled(act, checked, hostInput)
+                                }
+                            },
+                        )
+                    }
+                    if (!isEmulator) {
+                        Spacer(modifier = Modifier.height(WakelniSpacing.xs))
+                        OutlinedTextField(
+                            value = hostInput,
+                            onValueChange = { hostInput = it },
+                            label = { Text("Emulator Host (127.0.0.1 via adb reverse or PC LAN IP)") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
         }
     }
 

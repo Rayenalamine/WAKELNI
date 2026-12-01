@@ -654,8 +654,10 @@ private fun LiveTrackingCard(
                     center = courierLoc,
                     markers = markers,
                     polyline = routeResult?.polyline ?: emptyList(),
-                    height = 200.dp,
-                    statusBanner = "$freshnessLabel$routeSummary",
+                    height = 220.dp,
+                    statusBanner = "$freshnessLabel${routeSummary.ifBlank { " · Route unavailable" }}",
+                    externalNavTarget = destLoc.takeIf { it.lat != 0.0 || it.lng != 0.0 },
+                    externalNavLabel = order.deliveryAddress.label.ifBlank { "Delivery Address" },
                 )
 
                 Text(
