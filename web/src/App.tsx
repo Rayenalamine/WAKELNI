@@ -169,6 +169,8 @@ export default function App() {
               }
             />
 
+            {/* Convenience redirect so /admin/login works like /login */}
+            <Route path="/admin/login" element={<Navigate to="/login" replace />} />
             <Route path="/unauthorized" element={<UnauthorizedPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
