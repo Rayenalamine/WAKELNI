@@ -58,7 +58,7 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if isSignedIn() && (request.auth.uid == userId || isSuperAdmin());
 
-      // Self-registration: only own document, CLIENT or COURIER, no restaurantId, suspended == false.
+      // Self-registration: only own document, CLIENT only (never public COURIER registration).
       // SUPER_ADMIN can create any user, but RESTAURANT_ADMIN must point to an existing restaurant.
       allow create: if (
         isSuperAdmin() && (
@@ -71,7 +71,7 @@ service cloud.firestore {
       ) || (
         isSignedIn()
         && request.auth.uid == userId
-        && request.resource.data.role in ['CLIENT', 'COURIER']
+        && request.resource.data.role == 'CLIENT'
         && !('restaurantId' in request.resource.data)
         && request.resource.data.suspended == false
       );

@@ -177,7 +177,8 @@ export function CustomerExplorePage() {
         total,
         commissionRate: 0.15,
         commissionAmount: Number((subtotal * 0.15).toFixed(3)),
-        paymentMethod: 'COD',
+        courierId: null,
+        paymentMethod: 'CASH',
         status: 'PLACED',
         deliveryAddress: {
           label: 'QA Pin',

@@ -47,6 +47,7 @@ export interface UserProfile {
   role: UserRole;
   restaurantId?: string;
   suspended?: boolean;
+  active?: boolean;
   isAvailable?: boolean;
   activeOrderCount?: number;
   favorites?: string[];
@@ -123,6 +124,7 @@ export interface Order {
   clientName: string;
   clientPhone: string;
   restaurantId: string;
+  restaurantName?: string;
   courierId: string | null;
   items: OrderItem[];
   subtotal: number;
@@ -260,6 +262,7 @@ export interface FinancialLedgerEntry {
   id?: string;
   orderId: string;
   restaurantId: string;
+  restaurantName?: string;
   courierId: string | null;
   subtotal: number;
   deliveryFee: number;

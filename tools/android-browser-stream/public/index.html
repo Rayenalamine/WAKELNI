@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wakelni Native Android Emulator — Browser Stream</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: #12100e;
+      color: #f5ede6;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 18px;
+      background: #1e1a17;
+      border-bottom: 1px solid #3a322c;
+    }
+    .brand { font-weight: 700; font-size: 1rem; color: #ff8a5c; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button, select, input {
+      background: #2a2420;
+      color: #f5ede6;
+      border: 1px solid #4a3f37;
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 0.85rem;
+    }
+    button { cursor: pointer; }
+    button.primary { background: #cf4318; border-color: #cf4318; font-weight: 600; }
+    button.secondary { background: #2f7d5b; border-color: #2f7d5b; font-weight: 600; }
+    button:hover { opacity: 0.92; }
+    main {
+      flex: 1;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 20px;
+      padding: 16px;
+    }
+    .device-frame {
+      background: #000;
+      border: 3px solid #3a322c;
+      border-radius: 24px;
+      padding: 10px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.6);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    #screen {
+      max-height: 78vh;
+      width: auto;
+      border-radius: 16px;
+      cursor: crosshair;
+      user-select: none;
+      -webkit-user-drag: none;
+      touch-action: none;
+    }
+    .nav-bar {
+      display: flex;
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .sidebar {
+      width: 320px;
+      max-width: 100%;
+      background: #1e1a17;
+      border: 1px solid #3a322c;
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .status { font-size: 0.8rem; color: #b8a99c; }
+    .row { display: flex; gap: 6px; }
+    .row input { flex: 1; }
+    code { background: #2a2420; padding: 2px 5px; border-radius: 4px; font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <span class="brand">WAKELNI — Live Android Emulator Stream</span>
+      <span id="connStatus" class="status" style="margin-left: 10px;">Connecting...</span>
+    </div>
+    <div class="controls">
+      <select id="deviceSelect"></select>
+      <button class="primary" onclick="launchApp('client')">Open Customer App</button>
+      <button class="secondary" onclick="launchApp('courier')">Open Courier App</button>
+      <button onclick="setDjerbaGps()">Set GPS: Djerba</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="device-frame">
+      <img id="screen" alt="Android Emulator Screen" />
+      <div class="nav-bar">
+        <button onclick="sendKey(4)">◀ Back</button>
+        <button onclick="sendKey(3)">● Home</button>
+        <button onclick="sendKey(187)">■ Recents</button>
+        <button onclick="sendKey(224)">Wake</button>
+      </div>
+    </div>
+
+    <aside class="sidebar">
+      <div>
+        <strong>Keyboard Input</strong>
+        <p class="status">Type into the focused Android field, or send text directly:</p>
+        <div class="row">
+          <input id="textInput" type="text" placeholder="Type email, password, search..." />
+          <button class="primary" onclick="sendText()">Send</button>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <button onclick="sendKey(67)">⌫ Backspace</button>
+          <button onclick="sendKey(66)">↵ Enter</button>
+          <button onclick="sendKey(61)">⇥ Tab</button>
+        </div>
+      </div>
+
+      <div>
+        <strong>Mouse &amp; Touch Controls</strong>
+        <p class="status">
+          • Click = Tap<br/>
+          • Click &amp; drag = Swipe / Scroll<br/>
+          • Mouse wheel = Scroll up/down<br/>
+          • Direct keyboard typing works while screen is focused
+        </p>
+      </div>
+
+      <div>
+        <strong>Live Resolution</strong>
+        <div id="resInfo" class="status">Waiting for frame...</div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const img = document.getElementById('screen');
+    const connStatus = document.getElementById('connStatus');
+    const resInfo = document.getElementById('resInfo');
+    const deviceSelect = document.getElementById('deviceSelect');
+    const textInput = document.getElementById('textInput');
+
+    const wsProto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const ws = new WebSocket(`${wsProto}//${location.host}/ws`);
+    ws.binaryType = 'blob';
+
+    let lastBlobUrl = null;
+    ws.onopen = () => { connStatus.textContent = 'Live stream connected'; };
+    ws.onclose = () => { connStatus.textContent = 'Disconnected (refresh to reconnect)'; };
+    ws.onmessage = (ev) => {
+      if (typeof ev.data === 'string') {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === 'error') connStatus.textContent = 'ADB Error: ' + msg.message;
+        return;
+      }
+      const nextUrl = URL.createObjectURL(ev.data);
+      img.onload = () => {
+        resInfo.textContent = `${img.naturalWidth} × ${img.naturalHeight} px`;
+        if (lastBlobUrl) URL.revokeObjectURL(lastBlobUrl);
+        lastBlobUrl = nextUrl;
+      };
+      img.src = nextUrl;
+    };
+
+    function toDeviceCoords(clientX, clientY) {
+      const rect = img.getBoundingClientRect();
+      const x = ((clientX - rect.left) / rect.width) * (img.naturalWidth || 1080);
+      const y = ((clientY - rect.top) / rect.height) * (img.naturalHeight || 2400);
+      return { x: Math.max(0, x), y: Math.max(0, y) };
+    }
+
+    let dragStart = null;
+    let dragTime = 0;
+    img.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      dragStart = toDeviceCoords(e.clientX, e.clientY);
+      dragTime = Date.now();
+    });
+    img.addEventListener('pointerup', (e) => {
+      if (!dragStart) return;
+      const end = toDeviceCoords(e.clientX, e.clientY);
+      const dist = Math.hypot(end.x - dragStart.x, end.y - dragStart.y);
+      if (dist < 14) {
+        ws.send(JSON.stringify({ type: 'tap', x: end.x, y: end.y }));
+      } else {
+        ws.send(JSON.stringify({
+          type: 'swipe',
+          x1: dragStart.x,
+          y1: dragStart.y,
+          x2: end.x,
+          y2: end.y,
+          duration: Math.max(120, Math.min(800, Date.now() - dragTime)),
+        }));
+      }
+      dragStart = null;
+    });
+
+    img.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const pt = toDeviceCoords(e.clientX, e.clientY);
+      const dy = e.deltaY > 0 ? -420 : 420;
+      ws.send(JSON.stringify({
+        type: 'swipe',
+        x1: pt.x,
+        y1: pt.y,
+        x2: pt.x,
+        y2: Math.max(50, Math.min((img.naturalHeight || 2400) - 50, pt.y + dy)),
+        duration: 240,
+      }));
+    }, { passive: false });
+
+    document.addEventListener('keydown', (e) => {
+      if (document.activeElement === textInput) return;
+      if (e.key === 'Backspace') { e.preventDefault(); sendKey(67); }
+      else if (e.key === 'Enter') { e.preventDefault(); sendKey(66); }
+      else if (e.key === 'Escape') { e.preventDefault(); sendKey(4); }
+      else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        ws.send(JSON.stringify({ type: 'text', text: e.key }));
+      }
+    });
+
+    textInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') sendText();
+    });
+
+    function sendKey(keycode) {
+      ws.send(JSON.stringify({ type: 'key', keycode }));
+    }
+
+    function sendText() {
+      const val = textInput.value;
+      if (!val) return;
+      ws.send(JSON.stringify({ type: 'text', text: val }));
+      textInput.value = '';
+    }
+
+    async function loadDevices() {
+      const r = await fetch('/api/devices');
+      const data = await r.json();
+      deviceSelect.innerHTML = '';
+      (data.devices || []).forEach((d) => {
+        const opt = document.createElement('option');
+        opt.value = d.serial;
+        opt.textContent = `${d.serial} (${d.state})`;
+        if (d.serial === data.targetSerial) opt.selected = true;
+        deviceSelect.appendChild(opt);
+      });
+    }
+
+    deviceSelect.addEventListener('change', async () => {
+      await fetch('/api/select-device', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ serial: deviceSelect.value }),
+      });
+    });
+
+    async function launchApp(pkg) {
+      await fetch('/api/launch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pkg }),
+      });
+    }
+
+    async function setDjerbaGps() {
+      await fetch('/api/geo-djerba', { method: 'POST' });
+      connStatus.textContent = 'GPS set to Houmt Souk, Djerba (33.8758, 10.8575)';
+    }
+
+    loadDevices();
+  </script>
+</body>
+</html>
+
