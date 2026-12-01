@@ -180,7 +180,7 @@ async function main() {
   });
 
   for (const loc of locations) {
-    const isQaOrderable = loc.id === creds.restaurantAdmin.restaurantId;
+    const isQaOrderable = loc.id !== 'qa-baba-slim-burger-zarzis';
     await seedOwnerDoc(
       'restaurants',
       loc.id,
@@ -201,6 +201,8 @@ async function main() {
         prepTimeMinutes: 20,
         deliveryFee: 2.5,
         commissionRate: 0.15,
+        coverUrl: loc.coverUrl ? String(loc.coverUrl) : '',
+        imageUrl: loc.coverUrl ? String(loc.coverUrl) : '',
         sourceUrl: String(loc.sourceUrl),
       },
       true,
@@ -217,6 +219,9 @@ async function main() {
           price: Number(item.price),
           category: String(item.category),
           available: Boolean(item.available),
+          imageUrl: item.imageUrl ? String(item.imageUrl) : '',
+          ingredients: Array.isArray(item.ingredients) ? item.ingredients.map(String) : [],
+          ingredientsVerified: Boolean(item.ingredientsVerified),
           priceConflict: Boolean(item.priceConflict),
           priceNote: String(item.priceNote || ''),
           sourceUrl: String(item.sourceUrl),

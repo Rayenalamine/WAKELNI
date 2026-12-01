@@ -15,7 +15,26 @@ export interface InteractiveMapProps {
   height?: number | string;
 }
 
-const OPENFREEMAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
+const CARTO_VOYAGER_RASTER_STYLE: maplibregl.StyleSpecification = {
+  version: 8,
+  sources: {
+    osm: {
+      type: 'raster',
+      tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'],
+      tileSize: 256,
+      attribution: 'Tiles © Esri — © OpenStreetMap contributors',
+    },
+  },
+  layers: [
+    {
+      id: 'osm-tiles',
+      type: 'raster',
+      source: 'osm',
+      minzoom: 0,
+      maxzoom: 19,
+    },
+  ],
+};
 
 /**
  * Real interactive MapLibre GL vector map for Djerba / Tunisia.
@@ -40,7 +59,7 @@ export function InteractiveMap({
     if (!containerRef.current) return;
     const map = new maplibregl.Map({
       container: containerRef.current,
-      style: OPENFREEMAP_STYLE,
+      style: CARTO_VOYAGER_RASTER_STYLE,
       center: [center.lng, center.lat],
       zoom,
     });

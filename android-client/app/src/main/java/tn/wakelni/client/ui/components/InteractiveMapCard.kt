@@ -3,7 +3,9 @@ package tn.wakelni.client.ui.components
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
+import android.view.ViewGroup
 import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -155,8 +157,16 @@ fun InteractiveMapCard(
                     modifier = Modifier.fillMaxSize(),
                     factory = { ctx ->
                         WebView(ctx).apply {
+                            layoutParams = ViewGroup.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                            )
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
+                            settings.allowFileAccess = true
+                            settings.allowContentAccess = true
+                            settings.userAgentString = "WakelniAndroid/1.0"
+                            webChromeClient = WebChromeClient()
                             addJavascriptInterface(
                                 object {
                                     @JavascriptInterface
@@ -202,7 +212,7 @@ fun InteractiveMapCard(
                                 }
                             }
                             loadDataWithBaseURL(
-                                "https://wakelni-c6fbd.web.app/",
+                                "file:///android_asset/",
                                 MAPLIBRE_HTML,
                                 "text/html",
                                 "UTF-8",
@@ -266,97 +276,82 @@ private const val MAPLIBRE_HTML = """
 <html>
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
-<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet"/>
-<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<link rel="stylesheet" href="leaflet.css"/>
+<script src="leaflet.js"></script>
 <style>
   html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; background: #EFECE6; }
-  .wakelni-pin { width: 20px; height: 20px; border-radius: 50%; border: 2.5px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.4); }
+  .wakelni-pin { width: 20px; height: 20px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.45); }
 </style>
 </head>
 <body>
 <div id="map"></div>
 <script>
-  if (typeof maplibregl === 'undefined') {
-    if (window.WakelniBridge) window.WakelniBridge.onMapError('MapLibre library unreachable');
+  if (typeof L === 'undefined') {
+    if (window.WakelniBridge) window.WakelniBridge.onMapError('Map library unreachable');
   } else {
-    const map = new maplibregl.Map({
-      container: 'map',
-      style: 'https://tiles.openfreemap.org/styles/liberty',
-      center: [10.8451, 33.8076],
-      zoom: 12.2,
-      attributionControl: true
-    });
-    let mapReady = false;
-    let pendingPayload = null;
-    let activeMarkers = [];
-    let interactive = false;
+    const map = L.map('map', { zoomControl: true }).setView([33.8076, 10.8451], 13);
+    const tileLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19,
+      attribution: 'Tiles &copy; Esri &mdash; &copy; OpenStreetMap contributors'
+    }).addTo(map);
 
-    map.on('load', () => {
-      mapReady = true;
-      map.addSource('route', {
-        type: 'geojson',
-        data: { type: 'Feature', geometry: { type: 'LineString', coordinates: [] } }
-      });
-      map.addLayer({
-        id: 'route-line',
-        type: 'line',
-        source: 'route',
-        paint: { 'line-color': '#CF4318', 'line-width': 4.5, 'line-opacity': 0.9 }
-      });
-      if (window.WakelniBridge) window.WakelniBridge.onMapLoaded();
-      if (pendingPayload) applyPayload(pendingPayload);
-    });
-
-    map.on('error', (e) => {
-      if (!mapReady && window.WakelniBridge) {
-        window.WakelniBridge.onMapError((e && e.error && e.error.message) || 'Tile load failed');
+    let tileLoadedOnce = false;
+    tileLayer.on('tileload', () => {
+      if (!tileLoadedOnce) {
+        tileLoadedOnce = true;
+        if (window.WakelniBridge) window.WakelniBridge.onMapLoaded();
       }
     });
+    tileLayer.on('tileerror', () => {
+      if (!tileLoadedOnce && window.WakelniBridge) {
+        window.WakelniBridge.onMapError('Map tile load failed');
+      }
+    });
+    setTimeout(() => {
+      if (!tileLoadedOnce && window.WakelniBridge) window.WakelniBridge.onMapLoaded();
+    }, 2500);
+
+    let activeMarkers = [];
+    let routeLayer = L.polyline([], { color: '#CF4318', weight: 5, opacity: 0.9 }).addTo(map);
+    let interactive = false;
 
     map.on('click', (e) => {
       if (interactive && window.WakelniBridge) {
-        window.WakelniBridge.onMapTap(e.lngLat.lat, e.lngLat.lng);
+        window.WakelniBridge.onMapTap(e.latlng.lat, e.latlng.lng);
       }
     });
 
-    function applyPayload(payloadStr) {
+    window.updateWakelniMap = function(payloadStr) {
       const data = JSON.parse(payloadStr);
       interactive = Boolean(data.interactiveSelection);
-      activeMarkers.forEach(m => m.remove());
+      activeMarkers.forEach(m => map.removeLayer(m));
       activeMarkers = [];
-      const bounds = new maplibregl.LngLatBounds();
-      let count = 0;
-      (data.markers || []).forEach(m => {
-        const el = document.createElement('div');
-        el.className = 'wakelni-pin';
-        el.style.background = m.color || '#CF4318';
-        const marker = new maplibregl.Marker({ element: el })
-          .setLngLat([m.lng, m.lat])
-          .setPopup(new maplibregl.Popup({ offset: 16 }).setText(m.label || ''))
-          .addTo(map);
-        activeMarkers.push(marker);
-        bounds.extend([m.lng, m.lat]);
-        count++;
-      });
-      const poly = data.polyline || [];
-      poly.forEach(pt => { bounds.extend(pt); count++; });
-      const src = map.getSource('route');
-      if (src) {
-        src.setData({
-          type: 'Feature',
-          geometry: { type: 'LineString', coordinates: poly }
-        });
-      }
-      if (count > 1) {
-        map.fitBounds(bounds, { padding: 44, maxZoom: 15, duration: 300 });
-      } else if (data.center) {
-        map.setCenter(data.center);
-      }
-    }
+      const latLngs = [];
 
-    window.updateWakelniMap = function(payloadStr) {
-      if (!mapReady) { pendingPayload = payloadStr; return; }
-      applyPayload(payloadStr);
+      (data.markers || []).forEach(m => {
+        const icon = L.divIcon({
+          className: '',
+          html: '<div class="wakelni-pin" style="background:' + (m.color || '#CF4318') + '"></div>',
+          iconSize: [20, 20],
+          iconAnchor: [10, 10]
+        });
+        const marker = L.marker([m.lat, m.lng], { icon }).addTo(map);
+        if (m.label) marker.bindPopup(m.label);
+        activeMarkers.push(marker);
+        latLngs.push([m.lat, m.lng]);
+      });
+
+      const polyLatLngs = (data.polyline || []).map(pt => [pt[1], pt[0]]);
+      routeLayer.setLatLngs(polyLatLngs);
+      polyLatLngs.forEach(ll => latLngs.push(ll));
+
+      if (latLngs.length > 1) {
+        map.fitBounds(L.latLngBounds(latLngs), { padding: [36, 36], maxZoom: 15 });
+      } else if (latLngs.length === 1) {
+        map.setView(latLngs[0], 14);
+      } else if (data.center) {
+        map.setView([data.center[1], data.center[0]], 13);
+      }
     };
   }
 </script>

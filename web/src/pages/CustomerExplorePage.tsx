@@ -453,7 +453,29 @@ export function CustomerExplorePage() {
 
                 <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
                   {filteredMenu.map((item) => (
-                    <Card key={item.id} variant="outlined">
+                    <Card key={item.id} variant="outlined" sx={{ overflow: 'hidden' }}>
+                      {item.imageUrl ? (
+                        <Box
+                          component="img"
+                          src={item.imageUrl}
+                          alt={item.name}
+                          sx={{ width: '100%', height: 140, objectFit: 'cover', display: 'block' }}
+                        />
+                      ) : (
+                        <Box
+                          sx={{
+                            height: 64,
+                            bgcolor: 'action.hover',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          <Typography variant="caption" color="text.secondary">
+                            Photo unavailable
+                          </Typography>
+                        </Box>
+                      )}
                       <CardContent>
                         <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
                           <Box>
@@ -462,6 +484,12 @@ export function CustomerExplorePage() {
                             </Typography>
                             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
                               {item.description}
+                            </Typography>
+                            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+                              <strong>Ingredients:</strong>{' '}
+                              {item.ingredientsVerified && item.ingredients.length > 0
+                                ? item.ingredients.join(' • ')
+                                : 'Not yet verified'}
                             </Typography>
                           </Box>
                           <PriceText amount={item.price} sx={{ color: 'primary.main', flexShrink: 0 }} />

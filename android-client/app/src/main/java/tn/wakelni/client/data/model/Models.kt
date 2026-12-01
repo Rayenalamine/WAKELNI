@@ -106,6 +106,8 @@ data class MenuItem(
     val category: String = "",
     val imageUrl: String? = null,
     val available: Boolean = true,
+    val ingredients: List<String> = emptyList(),
+    val ingredientsVerified: Boolean = false,
     val priceConflict: Boolean = false,
     val priceNote: String = "",
     val optionGroups: List<MenuItemOptionGroup> = emptyList(),
